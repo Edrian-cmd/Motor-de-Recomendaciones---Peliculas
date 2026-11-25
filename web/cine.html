@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cine · Motor de Recomendaciones</title>
+<link rel="stylesheet" href="comun.css">
+<style>
+  :root { --bg: #0b0b10; --panel: #15151d; --borde: #26263a; --texto: #f1f1f6; --suave: #9d9db2; --acento: #f5b301; --rojo: #e5484d; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; }
+
+  header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 12px 16px;
+    background: linear-gradient(180deg, rgba(11,11,16,.97), rgba(11,11,16,.85)); backdrop-filter: blur(8px); border-bottom: 1px solid #1c1c28; }
+  .logo { font-weight: 900; letter-spacing: -.02em; font-size: 20px; color: var(--acento); text-decoration: none; white-space: nowrap; }
+  .logo span { color: var(--texto); }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; color: var(--suave); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  nav button.activo, nav button:hover { color: var(--texto); background: #1c1c28; }
+  .buscar { flex: 1; max-width: 420px; margin-left: auto; position: relative; }
+  .buscar input { width: 100%; background: #17171f; border: 1px solid var(--borde); color: var(--texto); border-radius: 99px; padding: 9px 16px 9px 38px; }
+  .buscar input:focus { outline: 2px solid var(--acento); border-color: transparent; }
+  .buscar::before { content: "⌕"; position: absolute; left: 14px; top: 50%; transform: translateY(-52%); color: var(--suave); font-size: 18px; }
+  .usuario { display: flex; align-items: center; gap: 8px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #111; flex: none; }
+  .usuario select { background: #17171f; color: var(--texto); border: 1px solid var(--borde); border-radius: 8px; padding: 7px 8px; max-width: 150px; }
+  .icono { background: #17171f; border: 1px solid var(--borde); color: var(--suave); border-radius: 8px; width: 36px; height: 36px; cursor: pointer; flex: none; }
+  .icono:hover { color: var(--rojo); border-color: var(--rojo); }
+
+  .hero { position: relative; min-height: 420px; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; align-items: center;
+    padding: 40px max(16px, calc((100vw - 1200px) / 2)); overflow: hidden; }
+  .hero-fondo { position: absolute; inset: 0; z-index: -1; opacity: .55; filter: blur(60px) saturate(1.3); transform: scale(1.2); }
+  .hero-fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 20%, transparent 70%), linear-gradient(0deg, var(--bg), transparent 40%); }
+  .eyebrow { color: var(--acento); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+  .hero h1 { font-size: clamp(30px, 5vw, 56px); line-height: 1.05; margin: 8px 0 10px; letter-spacing: -.03em; text-wrap: balance; }
+  .meta { color: var(--suave); display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 18px; }
+  .meta .rating { color: var(--acento); }
+  .hero .poster { width: 260px; justify-self: end; transform: rotate(2deg); }
+  .hero .poster-titulo { font-size: 22px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 700; cursor: pointer; }
+  .btn-primario { background: var(--acento); color: #111; }
+  .btn-secundario { background: rgba(255,255,255,.1); color: var(--texto); }
+  .btn:hover { filter: brightness(1.1); }
+  .puntaje-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(245,179,1,.12); color: var(--acento); padding: 4px 10px; border-radius: 99px; font-weight: 700; font-size: 13px; }
+
+  main { padding: 0 0 60px; }
+  .fila { margin: 26px 0 8px; }
+  .fila-cab { display: flex; align-items: baseline; justify-content: space-between; padding: 0 max(16px, calc((100vw - 1200px) / 2)); margin-bottom: 10px; }
+  .fila h2 { font-size: 19px; margin: 0; }
+  .fila h2 small { color: var(--suave); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .flechas button { background: #17171f; color: var(--texto); border: 1px solid var(--borde); border-radius: 50%; width: 32px; height: 32px; cursor: pointer; margin-left: 6px; }
+  .carrusel { display: grid; grid-auto-flow: column; grid-auto-columns: 158px; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 6px max(16px, calc((100vw - 1200px) / 2)) 16px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+  .tarjeta { scroll-snap-align: start; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; }
+  .tarjeta .poster { transition: transform .18s, box-shadow .18s; }
+  .tarjeta:hover .poster, .tarjeta:focus-visible .poster { transform: translateY(-4px) scale(1.03); box-shadow: 0 14px 30px rgba(0,0,0,.6); }
+  .tarjeta:focus-visible { outline: none; }
+  .tarjeta .pie { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); margin-top: 7px; }
+  .tarjeta .pie .mia { color: var(--acento); }
+  .tarjeta .pie .pts { color: var(--texto); font-weight: 700; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; padding: 10px max(16px, calc((100vw - 1200px) / 2)); }
+  .vacio { color: var(--suave); padding: 30px max(16px, calc((100vw - 1200px) / 2)); }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px max(16px, calc((100vw - 1200px) / 2)) 0; }
+  .filtros button { background: #17171f; border: 1px solid var(--borde); color: var(--suave); border-radius: 99px; padding: 6px 14px; cursor: pointer; }
+  .filtros button.activo { color: #111; background: var(--acento); border-color: var(--acento); }
+
+  dialog { border: 0; padding: 0; border-radius: 18px; background: var(--panel); color: var(--texto); width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(3px); }
+  .ficha { display: grid; grid-template-columns: 240px 1fr; gap: 28px; padding: 28px; }
+  .ficha h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.1; }
+  .ficha .bloque { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--borde); }
+  .ficha .bloque h3 { margin: 0 0 10px; font-size: 14px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+  .cerrar { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,.4); color: #fff; border: 0; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+  .esqueleto { background: linear-gradient(90deg, #17171f, #20202b, #17171f); background-size: 200% 100%; animation: brillo 1.2s infinite; border-radius: 10px; aspect-ratio: 2/3; }
+  @keyframes brillo { to { background-position: -200% 0; } }
+
+  @media (max-width: 760px) {
+    header { flex-wrap: wrap; }
+    .buscar { order: 3; max-width: none; flex-basis: 100%; }
+    nav { display: none; }
+    .hero { grid-template-columns: 1fr; min-height: 0; }
+    .hero .poster { display: none; }
+    .ficha { grid-template-columns: 1fr; padding: 20px; }
+    .ficha .poster { max-width: 180px; }
+    .carrusel { grid-auto-columns: 130px; }
+    .flechas { display: none; }
+    .usuario { margin-left: auto; }
+    .usuario select { max-width: 96px; }
+    header { gap: 8px; }
+    .logo { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">CINE<span>MOTOR</span></a>
+  <nav aria-label="Secciones">
+    <button class="activo" data-vista="inicio">Inicio</button>
+    <button data-vista="catalogo">Catálogo</button>
+    <button data-vista="mias">Mis calificaciones</button>
+  </nav>
+  <label class="buscar"><span class="sr" hidden>Buscar</span><input id="buscar" type="search" placeholder="Buscar por título, género o año" autocomplete="off"></label>
+  <div class="usuario"><div class="avatar" id="avatar">?</div><select id="selUsuario" aria-label="Usuario activo"></select></div>
+  <button class="icono" id="apagar" title="Apagar el motor" aria-label="Apagar el motor">⏻</button>
+</header>
+
+<section class="hero" id="hero" aria-live="polite"></section>
+<main id="contenido"></main>
+
+<dialog id="dlg"><button class="cerrar" aria-label="Cerrar" onclick="dlg.close()">✕</button><div id="dlgCuerpo"></div></dialog>
+
+<script src="comun.js"></script>
+<script>
+let catalogo = [], porId = new Map(), estado = null, vista = 'inicio', filtroGenero = '';
+
+const tarjeta = (p, extra = '') => `
+  <button class="tarjeta" data-id="${p.id}" aria-label="${escaparHtml(p.titulo)}">
+    ${posterHtml(p)}
+    <div class="pie"><span>${p.votos ? '★ ' + p.rating.toFixed(1) : 'sin votos'}</span>${extra || (p.mias ? `<span class="mia">Tu: ${'★'.repeat(p.mias)}</span>` : '')}</div>
+  </button>`;
+
+function fila(titulo, sub, peliculas, extra) {
+  if (!peliculas.length) return '';
+  const id = 'f' + Math.random().toString(36).slice(2, 8);
+  return `<section class="fila">
+    <div class="fila-cab"><h2>${titulo}${sub ? `<small>${sub}</small>` : ''}</h2>
+      <div class="flechas"><button aria-label="Anterior" onclick="document.getElementById('${id}').scrollBy({left:-600})">‹</button><button aria-label="Siguiente" onclick="document.getElementById('${id}').scrollBy({left:600})">›</button></div></div>
+    <div class="carrusel" id="${id}">${peliculas.map((p) => tarjeta(p, extra && extra(p))).join('')}</div>
+  </section>`;
+}
+
+async function cargarBase() {
+  [catalogo, estado] = await Promise.all([API.peliculas(), API.estado()]);
+  porId = new Map(catalogo.map((p) => [p.id, p]));
+  const av = document.getElementById('avatar');
+  av.textContent = estado.usuario.nombre.slice(0, 1).toUpperCase();
+  av.style.background = `hsl(${hashTexto(estado.usuario.nombre) % 360} 70% 65%)`;
+}
+
+async function pintarHero(rec) {
+  const hero = document.getElementById('hero');
+  const p = rec.items[0];
+  if (!p) { hero.innerHTML = '<div><h1>Sin recomendaciones</h1><p class="meta">Ya calificaste todo el catálogo.</p></div>'; return; }
+  hero.innerHTML = `
+    <div class="hero-fondo" style="background:radial-gradient(circle at 70% 40%, ${colorGenero(p.genero)}, transparent 60%)"></div>
+    <div>
+      <div class="eyebrow">Tu mejor recomendación · ${escaparHtml(estado.usuario.nombre)}</div>
+      <h1>${escaparHtml(p.titulo)}</h1>
+      <div class="meta"><span>${p.anio}</span><span>${escaparHtml(p.genero)}</span>
+        <span class="rating">${p.votos ? '★ ' + p.rating.toFixed(2) + ' (' + p.votos + ' votos)' : 'Sin votos aún'}</span>
+        <span class="puntaje-pill">Puntaje ${p.puntaje.toFixed(1)} / 100</span></div>
+      <div class="acciones">
+        <button class="btn btn-primario" onclick="abrirFicha(${p.id})">Ver por qué</button>
+        <button class="btn btn-secundario" onclick="abrirFicha(${p.id}, true)">Calificar</button>
+      </div>
+    </div>
+    ${posterHtml(p)}`;
+}
+
+async function pintarInicio() {
+  const cont = document.getElementById('contenido');
+  cont.innerHTML = `<section class="fila"><div class="carrusel">${'<div class="esqueleto"></div>'.repeat(8)}</div></section>`;
+  const rec = await API.recomendar(18);
+  await pintarHero(rec);
+  const pts = (p) => `<span class="pts">${p.puntaje.toFixed(0)} pts</span>`;
+  let html = fila('Recomendadas para ti', 'Max-Heap · 4 componentes', rec.items.slice(1), pts);
+
+  // Generos donde mas peliculas hay, una fila recomendada por cada uno
+  const cuenta = {};
+  catalogo.forEach((p) => (cuenta[p.genero] = (cuenta[p.genero] || 0) + 1));
+  const generos = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 6);
+  for (const g of generos) {
+    const r = await API.recomendar(14, g);
+    html += fila(g, 'para ti', r.items, pts);
+  }
+  const populares = [...catalogo].sort((a, b) => b.votos - a.votos || b.rating - a.rating).slice(0, 16);
+  html = fila('Lo más visto por la comunidad', 'más votos', populares) + html;
+  const mias = await API.historial();
+  html += fila('Tus calificaciones', 'lista doble del perfil', mias);
+  cont.innerHTML = html;
+}
+
+function pintarCatalogo(texto = '') {
+  document.getElementById('hero').innerHTML = '';
+  const t = texto.trim().toLowerCase();
+  const generos = [...new Set(catalogo.map((p) => p.genero))].sort();
+  let lista = catalogo.filter((p) => (!filtroGenero || p.genero === filtroGenero) &&
+    (!t || p.titulo.toLowerCase().includes(t) || p.genero.toLowerCase().includes(t) || String(p.anio) === t));
+  lista.sort((a, b) => a.titulo.localeCompare(b.titulo));
+  document.getElementById('contenido').innerHTML = `
+    <div class="filtros"><button class="${filtroGenero ? '' : 'activo'}" data-genero="">Todos</button>
+      ${generos.map((g) => `<button class="${g === filtroGenero ? 'activo' : ''}" data-genero="${g}">${g}</button>`).join('')}</div>
+    <div class="fila-cab" style="margin-top:18px"><h2>${t ? 'Resultados para “' + escaparHtml(texto) + '”' : 'Catálogo'}<small>${lista.length} películas</small></h2></div>
+    ${lista.length ? `<div class="rejilla">${lista.slice(0, 240).map((p) => tarjeta(p)).join('')}</div>` : '<p class="vacio">No hay coincidencias.</p>'}`;
+}
+
+async function pintarMias() {
+  document.getElementById('hero').innerHTML = '';
+  const mias = await API.historial();
+  document.getElementById('contenido').innerHTML = `
+    <div class="fila-cab" style="margin-top:24px"><h2>Mis calificaciones<small>${mias.length} · de la más reciente a la más antigua</small></h2>
+      <button class="btn btn-secundario" id="btnDeshacer">↶ Deshacer última</button></div>
+    ${mias.length ? `<div class="rejilla">${mias.map((p) => tarjeta(p)).join('')}</div>` : '<p class="vacio">Aún no calificaste nada.</p>'}`;
+  document.getElementById('btnDeshacer').onclick = deshacer;
+}
+
+async function refrescar() {
+  await cargarBase();
+  const q = document.getElementById('buscar').value;
+  if (vista === 'inicio' && !q) await pintarInicio();
+  else if (vista === 'mias') await pintarMias();
+  else pintarCatalogo(q);
+}
+
+async function deshacer() {
+  const r = await API.deshacer();
+  toast(r.texto);
+  await refrescar();
+}
+
+async function calificar(id, n) {
+  const r = await API.calificar(id, n);
+  toast(r.texto, 'Deshacer', deshacer);
+  dlg.close();
+  await refrescar();
+}
+
+async function abrirFicha(id, enfocarEstrellas = false) {
+  const p = porId.get(id);
+  const cuerpo = document.getElementById('dlgCuerpo');
+  cuerpo.innerHTML = `<div class="ficha">${posterHtml(p)}<div>
+      <div class="eyebrow">${escaparHtml(p.genero)} · ${p.anio} · ID ${p.id}</div>
+      <h2>${escaparHtml(p.titulo)}</h2>
+      <div class="meta"><span class="rating">${p.votos ? estrellasTexto(p.rating) + ' ' + p.rating.toFixed(2) : 'Sin votos'}</span><span>${p.votos} votos de la comunidad</span></div>
+      <div class="bloque"><h3>${p.mias ? 'Tu calificación' : 'Califícala'}</h3><div id="zonaEstrellas"></div></div>
+      <div class="bloque"><h3>¿Por qué te la recomendamos?</h3><div id="zonaExp">Calculando…</div></div>
+    </div></div>`;
+  const w = widgetEstrellas(p.mias, (n) => calificar(p.id, n));
+  document.getElementById('zonaEstrellas').appendChild(w);
+  dlg.showModal();
+  if (enfocarEstrellas) w.querySelector('button').focus();
+  if (p.mias) { document.getElementById('zonaExp').textContent = 'Ya la calificaste, por eso no entra en tus recomendaciones.'; return; }
+  const r = await API.explicar(p.id, true);
+  document.getElementById('zonaExp').innerHTML = barrasExplicacion(r.texto);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('.tarjeta');
+  if (t) abrirFicha(Number(t.dataset.id));
+  const g = e.target.closest('.filtros button');
+  if (g) { filtroGenero = g.dataset.genero; pintarCatalogo(document.getElementById('buscar').value); }
+});
+document.querySelectorAll('nav button').forEach((b) => b.onclick = async () => {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('activo', x === b));
+  vista = b.dataset.vista;
+  document.getElementById('buscar').value = '';
+  if (vista === 'catalogo') pintarCatalogo(); else await refrescar();
+});
+let espera;
+document.getElementById('buscar').addEventListener('input', (e) => {
+  clearTimeout(espera);
+  espera = setTimeout(() => (e.target.value ? pintarCatalogo(e.target.value) : refrescar()), 180);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); document.getElementById('buscar').focus(); }
+});
+
+(async () => {
+  try {
+    await cargarBase();
+    await llenarSelectorUsuarios(document.getElementById('selUsuario'), refrescar);
+    await pintarInicio();
+  } catch (err) {
+    document.getElementById('contenido').innerHTML = '<p class="vacio">No hay conexión con el motor. Ejecuta <code>motor.exe --gui</code>.</p>';
+  }
+})();
+botonApagar(document.getElementById('apagar'));
+</script>
+</body>
+</html>

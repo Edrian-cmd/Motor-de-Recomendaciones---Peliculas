@@ -72,6 +72,34 @@ string Interprete::despachar(const Comando& cmd) {
     return "";
 }
 
+string Interprete::procesarLinea(const string& linea, bool& esSalir) {
+    esSalir = false;
+    Lexer lexer(linea);
+    vector<Token> tokens = lexer.tokenizar();
+    if (tokens.size() == 1)                 // linea vacia
+        return "";
+
+    Parser parser(tokens);
+    Comando* cmd = parser.parsear();
+    if (cmd == nullptr) {
+        string error = "ERROR: " + parser.mensajeError();
+        if (linea.find('<') != string::npos || linea.find('>') != string::npos)
+            error += "\n  Pista: los signos < > de la ayuda no se escriben. "
+                     "Ejemplo: usuario 10 (no usuario <10>)";
+        return error;
+    }
+    if (cmd->tipo == TipoComando::SALIR) {
+        esSalir = true;
+        delete cmd;
+        return "";
+    }
+    string resultado = despachar(*cmd);
+    delete cmd;
+    while (!resultado.empty() && resultado[resultado.size() - 1] == '\n')
+        resultado.erase(resultado.size() - 1);
+    return resultado;
+}
+
 void Interprete::ejecutar() {
     cout << "=== MOTOR DE RECOMENDACIONES DE PELICULAS - GRUPO 5 ===\n";
     cout << "Escribe 'ayuda' para ver los comandos.\n";

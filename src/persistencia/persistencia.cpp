@@ -329,6 +329,16 @@ int totalCalificacionesCargadas() {
     return numCargadas;
 }
 
+bool usuarioEnPosicion(int i, int& id, string& nombre) {
+    NodoUsuario* u = usuarios;
+    for (int k = 0; u != nullptr && k < i; k++)
+        u = u->sig;
+    if (i < 0 || u == nullptr) return false;
+    id = u->id;
+    nombre = u->nombre;
+    return true;
+}
+
 string nombreUsuario(int idUsuario) {
     NodoUsuario* u = buscarUsuario(idUsuario);
     return u != nullptr ? u->nombre : "";

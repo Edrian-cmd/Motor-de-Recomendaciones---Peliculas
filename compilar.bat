@@ -5,17 +5,17 @@ REM       compilar pruebas  -> compila y ejecuta las pruebas de los modulos
 
 cd /d "%~dp0"
 
-set INC=-Isrc/contrato -Isrc/catalogo -Isrc/perfiles -Isrc/recomendador -Isrc/afinidad -Isrc/interprete -Isrc/persistencia
+set INC=-Isrc/contrato -Isrc/catalogo -Isrc/perfiles -Isrc/recomendador -Isrc/afinidad -Isrc/interprete -Isrc/persistencia -Isrc/gui
 set FLAGS=-std=c++11 -Wall -Wextra %INC%
 
 if /I "%1"=="pruebas" goto pruebas
 
-g++ %FLAGS% src/catalogo/*.cpp src/perfiles/*.cpp src/recomendador/*.cpp src/afinidad/*.cpp src/interprete/*.cpp src/persistencia/*.cpp src/estadisticas/*.cpp -o motor.exe
+g++ %FLAGS% src/catalogo/*.cpp src/perfiles/*.cpp src/recomendador/*.cpp src/afinidad/*.cpp src/interprete/*.cpp src/persistencia/*.cpp src/estadisticas/*.cpp src/gui/*.cpp -o motor.exe -lws2_32
 if errorlevel 1 (
     echo ERROR: fallo la compilacion.
     exit /b 1
 )
-echo OK: motor.exe generado. Ejecuta: .\motor.exe
+echo OK: motor.exe generado. Consola: .\motor.exe   Interfaz grafica: .\motor.exe --gui
 exit /b 0
 
 :pruebas

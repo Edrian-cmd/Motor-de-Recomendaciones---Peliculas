@@ -10,5 +10,8 @@
 int totalUsuarios();                         // usuarios leidos de data/usuarios.txt (+ nuevos)
 int totalCalificacionesCargadas();           // filas validas leidas al iniciar
 std::string nombreUsuario(int idUsuario);    // "" si no existe
+// Recorre la lista de usuarios por posicion (0..totalUsuarios()-1), para la
+// interfaz grafica. false si i esta fuera de rango. O(i)
+bool usuarioEnPosicion(int i, int& id, std::string& nombre);
 
 #endif
