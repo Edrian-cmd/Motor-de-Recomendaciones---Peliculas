@@ -82,6 +82,14 @@ Convención del "0 estrellas" (obligatoria):
 `descubrir`/`siguiente`, `afinidad usuario N`, `usuario N`, `estadisticas`, `comparar id N`, `comparar anio A..B`,
 `dev on|off`, `ayuda`, `salir`. Gramática en `src/interprete/gramatica.md`.
 
+## 6b. Interfaz gráfica (rama `interfaz-grafica`)
+
+- `motor.exe --gui [puerto] [--sin-navegador]` levanta un servidor HTTP local (Winsock, solo 127.0.0.1, un hilo) en `src/gui/servidor.cpp`.
+- API JSON (`/api/estado`, `peliculas`, `usuarios`, `historial`, `recomendar`, `explicar`, `calificar`, `deshacer`, `usuario`, `afinidad`, `vecinos`, `descubrir`, `siguiente`, `estadisticas`, `comparar`, `diagnostico`, `comando`, `apagar`): cada ruta llama a funciones de `modulos.h`.
+- Tres propuestas de interfaz en `web/` para que el grupo elija: **Cine**, **Panel** y **Descubre**. `index.html` permite elegir.
+- Cambios mínimos en el motor: `Interprete::procesarLinea` (para la consola web) y `usuarioEnPosicion` en persistencia.
+- PROPUESTA: elegir una interfaz como principal para el video y la defensa, o quedarse con Panel para el profesor y Cine/Descubre para la demo.
+
 ## 7. Lo que FALTA (no es código del motor)
 
 - ☐ Piero: ajustar pesos y `VOTOS_CONFIANZA` mirando resultados reales y justificarlos.

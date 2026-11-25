@@ -4,7 +4,21 @@ Todo lo relacionado a Github y VS Code ya seria cuestion de aprender a usarlo ut
 
 # Motor de Recomendaciones de Peliculas - Grupo 5
 
-## Compilar y ejecutar
+## Interfaz grafica (recomendado)
+
+Doble clic en `abrir_interfaz.bat` (o en la terminal: `.\compilar.bat` y luego `.\motor.exe --gui`).
+Se abre el navegador en http://127.0.0.1:8080 con tres interfaces sobre el mismo motor C++:
+
+| Interfaz | Para que sirve |
+|---|---|
+| Cine (web/cine.html) | Estilo streaming: portada, filas por genero, busqueda, ficha con explicacion y estrellas |
+| Panel (web/panel.html) | Defensa: catalogo en tabla, recomendaciones con 4 componentes, red de afinidad, estado de cada estructura, comparar tiempos, consola |
+| Descubre (web/descubre.html) | Tarjetas una a una con la cola de descubrir; teclas 1-5, S, Z |
+
+El servidor (src/gui/servidor.cpp, Winsock, sin librerias externas) solo escucha en 127.0.0.1 y llama a las funciones de modulos.h.
+Cada calificacion se guarda al momento en data/. Para apagar: boton Apagar o cerrar la ventana negra.
+
+## Compilar y ejecutar (consola)
 
 Abre en VS Code la carpeta del repositorio (`Motor-de-Recomendaciones---Peliculas`) y en la terminal:
 
