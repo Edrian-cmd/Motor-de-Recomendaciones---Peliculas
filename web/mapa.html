@@ -55,7 +55,11 @@
   .icono { background: rgba(255,255,255,.05); border: 1px solid var(--borde); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; display: grid; place-items: center; text-decoration: none; color: var(--texto); }
 
   /* ficha (izquierda) y parecidas (derecha) */
-  #ficha { left: 16px; bottom: 56px; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 260px); overflow: auto; display: none; }
+  /* la ficha se coloca por JS justo debajo de la barra (acomodarPaneles): nunca se tapan */
+  #ficha { left: 16px; top: 200px; width: min(360px, calc(100vw - 32px)); overflow: auto; display: none; }
+  body.con-ficha #salida { max-height: 84px; }
+  .cmd-previa { display: block; margin-top: 8px; font: 12px/1.4 ui-monospace, Consolas, monospace; color: #c9a7ff; background: rgba(201,167,255,.07); border: 1px dashed rgba(201,167,255,.35); border-radius: 8px; padding: 6px 9px; }
+  .nota { color: var(--suave); font-size: 12.5px; margin: 8px 0 0; }
   #ficha .poster { border-radius: 14px 14px 0 0; aspect-ratio: 16/10; box-shadow: none; padding: 16px; }
   #ficha .poster-titulo { font-size: 22px; }
   #ficha .cuerpo { padding: 14px 16px 16px; }
@@ -87,7 +91,6 @@
   @media (max-width: 760px) {
     #ayuda { display: none; }
     #parecidas { top: auto; bottom: 16px; right: 16px; max-height: 34vh; }
-    #ficha { bottom: auto; top: 160px; max-height: 40vh; }
     #arriba { top: auto; bottom: 16px; }
   }
 </style>
@@ -119,9 +122,9 @@
 </div>
 
 <aside id="ficha" class="flotante" aria-live="polite"></aside>
-<aside id="parecidas" class="flotante"><h3>Las 20 más parecidas</h3><ol id="listaParecidas"></ol></aside>
+<aside id="parecidas" class="flotante"><h3 id="tituloParecidas">Recomendadas por ella</h3><ol id="listaParecidas"></ol></aside>
 <div id="tooltip"></div>
-<div id="ayuda" class="flotante">Rueda: zoom · Arrastrar: mover · Clic: detalles · <kbd>/</kbd> buscar · <kbd>P</kbd> mi capa · <kbd>L</kbd> etiquetas · <kbd>Esc</kbd> cerrar</div>
+<div id="ayuda" class="flotante">Rueda: zoom · Arrastrar: mover · Clic: detalles · <kbd>/</kbd> buscar · <kbd>P</kbd> mi capa · <kbd>L</kbd> etiquetas · <kbd>Ctrl+Z</kbd> deshacer · <kbd>Esc</kbd> cerrar</div>
 
 <script src="comun.js"></script>
 <script>
@@ -130,14 +133,19 @@ const NEON = { 'Accion': '#ff6b4a', 'Sci-Fi': '#5b8cff', 'Drama': '#c77dff', 'Co
   'Terror': '#ff3b6b', 'Thriller': '#3fb7ff', 'Romance': '#ff7ac6', 'Fantasia': '#a98bff', 'Aventura': '#6ee35a',
   'Western': '#e0a458', 'Documental': '#9fb3c8', 'Musical': '#ff5cf0' };
 const $ = (id) => document.getElementById(id);
+const limitar = (v) => Math.max(0, Math.min(1, v));
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 let P = [], G = [], porId = new Map(), capa = { calificadas: new Map(), recomendadas: [] };
-let seleccion = null, parecidas = [], resaltado = null, hover = null, verEtiquetas = true;
+let seleccion = null, resaltado = null, verEtiquetas = true;
+let aristasSel = [], selT = 0;   // conexiones de la pelicula seleccionada (solo si ya esta calificada)
+let orden = [];                  // indices de P por importancia: tuyas, recomendadas y luego las mas votadas
 
 // ===================== CANVAS Y CAMARA =====================
 const cv = $('mundo'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
-const cam = { x: 0, y: -0.06, z: 0.84 };   // un poco alejada: que ninguna isla quede bajo los paneles
-let vuelo = null;            // animacion de camara
+const CAM_INICIAL = { x: 0, y: -0.06, z: 0.84 };   // un poco alejada: que ninguna isla quede bajo los paneles
+const cam = { ...CAM_INICIAL };
+let vuelo = null;                // animacion de camara
 let t0 = performance.now();      // inicio de la animacion de entrada
 let estrellas = [];
 
@@ -146,13 +154,14 @@ function redimensionar() {
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  estrellas = Array.from({ length: 260 }, () => ({ x: Math.random() * 2.6 - 1.3, y: Math.random() * 2.6 - 1.3, r: Math.random() * 1.1 + 0.2, a: Math.random() * 0.5 + 0.1 }));
+  estrellas = Array.from({ length: 220 }, () => ({ x: Math.random() * 2.6 - 1.3, y: Math.random() * 2.6 - 1.3, r: Math.random() * 1.1 + 0.2, a: Math.random() * 0.4 + 0.1 }));
+  acomodarPaneles();
 }
 const escalaBase = () => Math.min(W, H) * 0.44;
 const aPantalla = (x, y) => [(x - cam.x) * escalaBase() * cam.z + W / 2, (y - cam.y) * escalaBase() * cam.z + H / 2];
 const aMundo = (sx, sy) => [(sx - W / 2) / (escalaBase() * cam.z) + cam.x, (sy - H / 2) / (escalaBase() * cam.z) + cam.y];
 
-// Sprite de brillo por genero (degradado radial pre-dibujado: rapido de pintar)
+// Halo de brillo (degradado radial pre-dibujado). Solo lo usan TUS peliculas calificadas.
 const sprites = {};
 function sprite(color) {
   if (sprites[color]) return sprites[color];
@@ -168,13 +177,14 @@ function sprite(color) {
 const DURACION = 2200;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 function posicion(p, ahora) {
-  const t = Math.min(1, Math.max(0, (ahora - t0 - 300 - p.retraso) / 1100));
+  const t = limitar((ahora - t0 - 300 - p.retraso) / 1100);
   const e = easeOut(t);
   return [p.ox + (p.x - p.ox) * e, p.oy + (p.y - p.oy) * e, t];
 }
 
 // ===================== DIBUJO =====================
-function radio(p) { return (1.6 + Math.min(4, Math.sqrt(p.v) * 0.9)) * Math.pow(cam.z, 0.45); }
+function radio(p) { return (1.3 + Math.min(3, Math.sqrt(p.v) * 0.7)) * Math.pow(cam.z, 0.45); }
+const alfaHex = (a) => Math.round(limitar(a) * 255).toString(16).padStart(2, '0');
 
 function dibujar(ahora) {
   ctx.clearRect(0, 0, W, H);
@@ -187,114 +197,159 @@ function dibujar(ahora) {
   const entrando = ahora - t0 < DURACION + 400;
   const pos = P.map((p) => posicion(p, ahora));
   const visible = (i) => !resaltado || resaltado.has(P[i].id);
-
-  // red de vecinos (grafo): muy tenue, mas visible con zoom
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.lineWidth = 0.6;
-  const alfaRed = Math.min(0.16, 0.035 * cam.z) * (entrando ? Math.min(1, (ahora - t0) / DURACION) : 1);
-  if (alfaRed > 0.01) {
-    for (let i = 0; i < P.length; i++) {
-      const [ax, ay] = aPantalla(pos[i][0], pos[i][1]);
-      for (const j of P[i].nb) {
-        if (j < i && P[j].nb.includes(i)) continue;
-        const [bx, by] = aPantalla(pos[j][0], pos[j][1]);
-        ctx.strokeStyle = P[i].color + Math.round(alfaRed * (visible(i) && visible(j) ? 255 : 40)).toString(16).padStart(2, '0');
-        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-      }
-    }
-  }
-
-  // capa personal: lineas "porque te gusto X" -> recomendada
   const verCapa = $('capa').checked;
+  const idsSel = new Set(aristasSel.map((s) => s.id));
+
+  // 1) Aristas: SOLO salen de peliculas que ya calificaste (hacia sus K vecinas del grafo)
   if (verCapa && !entrando) {
+    ctx.lineWidth = 0.7;
+    const a = seleccion ? 0.07 : 0.2;
+    for (const [id] of capa.calificadas) {
+      const p = porId.get(id); if (!p) continue;
+      const [ax, ay] = aPantalla(p.x, p.y);
+      ctx.strokeStyle = p.color + alfaHex(a);
+      ctx.beginPath();
+      for (const j of p.nb) { const [bx, by] = aPantalla(P[j].x, P[j].y); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }
+      ctx.stroke();
+    }
+    // "te la recomiendo porque te gusto X": curva punteada de tu favorita a la recomendada
     const fase = (ahora / 40) % 20;
-    ctx.setLineDash([4, 6]); ctx.lineDashOffset = -fase; ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 6]); ctx.lineDashOffset = -fase; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = `rgba(255,201,60,${seleccion ? 0.15 : 0.45})`;
     for (const r of capa.recomendadas) {
-      const a = porId.get(r.porque), b = porId.get(r.id);
-      if (!a || !b) continue;
-      const [ax, ay] = aPantalla(a.x, a.y), [bx, by] = aPantalla(b.x, b.y);
+      const a2 = porId.get(r.porque), b = porId.get(r.id);
+      if (!a2 || !b) continue;
+      const [ax, ay] = aPantalla(a2.x, a2.y), [bx, by] = aPantalla(b.x, b.y);
       const mx = (ax + bx) / 2 - (by - ay) * 0.18, my = (ay + by) / 2 + (bx - ax) * 0.18;
-      ctx.strokeStyle = 'rgba(255,201,60,.55)';
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
     }
     ctx.setLineDash([]);
   }
 
-  // lineas de la seleccion a sus parecidas
-  if (seleccion) {
+  // 2) Conexiones de la seleccion (calificada) con lo que te recomendariamos por ella; crecen al aparecer
+  if (seleccion && aristasSel.length) {
     const [sx, sy] = aPantalla(seleccion.x, seleccion.y);
-    for (const s of parecidas) {
+    const crec = easeOut(limitar((ahora - selT) / 700));
+    const gusta = (capa.calificadas.get(seleccion.id) || 0) >= 4;
+    for (const s of aristasSel) {
       const q = porId.get(s.id); if (!q) continue;
       const [qx, qy] = aPantalla(q.x, q.y);
-      ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.5 * s.sim})`; ctx.lineWidth = 0.8 + 1.6 * s.sim;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(qx, qy); ctx.stroke();
+      ctx.strokeStyle = gusta ? `rgba(255,214,110,${0.2 + 0.6 * s.sim})` : `rgba(220,224,240,${0.15 + 0.45 * s.sim})`;
+      ctx.lineWidth = 0.8 + 1.8 * s.sim;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (qx - sx) * crec, sy + (qy - sy) * crec); ctx.stroke();
     }
   }
 
-  // puntos con brillo
+  // 3) Puntos: color del genero, sin brillo. Solo brillan las que calificaste.
   for (let i = 0; i < P.length; i++) {
     const p = P[i], [wx, wy, t] = pos[i];
     const [x, y] = aPantalla(wx, wy);
     if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
     const apagado = !visible(i);
-    const destacado = seleccion && (seleccion === p || parecidas.some((s) => s.id === p.id));
-    let r = radio(p) * (destacado ? 1.7 : 1) * (0.4 + 0.6 * t);
-    const halo = r * (apagado ? 3 : 6.5);
-    ctx.globalAlpha = apagado ? 0.12 : (seleccion && !destacado ? 0.45 : 1);
-    ctx.drawImage(sprite(p.color), x - halo, y - halo, halo * 2, halo * 2);
-    ctx.fillStyle = apagado ? p.color : '#fff';
-    ctx.globalAlpha = apagado ? 0.25 : 0.9;
-    ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * 0.55), 0, 6.2832); ctx.fill();
+    const mia = verCapa && !entrando ? (capa.calificadas.get(p.id) || 0) : 0;
+    const destacado = seleccion === p || idsSel.has(p.id);
+    const r = radio(p) * (destacado ? 1.5 : 1) * (0.4 + 0.6 * t);
+    if (mia && !apagado) {
+      const h = r * (4 + mia * 0.7);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = seleccion && !destacado ? 0.35 : 0.85;
+      ctx.drawImage(sprite(p.color), x - h, y - h, h * 2, h * 2);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = apagado ? 0.12 : (seleccion && !destacado && !mia ? 0.35 : 0.9);
+    ctx.fillStyle = mia || destacado ? '#fff' : p.color;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(1, r * 0.62), 0, 6.2832); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
 
-  // capa personal: aros dorados (tus calificadas) y pulso (recomendadas)
+  // 4) Capa personal: aros dorados (tus calificadas) y pulso (recomendadas)
   if (verCapa && !entrando) {
     for (const [id, e] of capa.calificadas) {
       const p = porId.get(id); if (!p) continue;
       const [x, y] = aPantalla(p.x, p.y);
-      ctx.strokeStyle = `rgba(255,201,60,${0.35 + e * 0.12})`; ctx.lineWidth = 1 + e * 0.35;
-      ctx.beginPath(); ctx.arc(x, y, radio(p) + 3 + e * 0.8, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,201,60,${0.35 + e * 0.1})`; ctx.lineWidth = 1 + e * 0.3;
+      ctx.beginPath(); ctx.arc(x, y, radio(p) + 3 + e * 0.7, 0, 6.2832); ctx.stroke();
     }
     capa.recomendadas.forEach((r, k) => {
       const p = porId.get(r.id); if (!p) return;
       const [x, y] = aPantalla(p.x, p.y);
       const ph = ((ahora / 1400) + k * 0.13) % 1;
-      ctx.strokeStyle = `rgba(255,255,255,${0.75 * (1 - ph)})`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, radio(p) + 4 + ph * 18, 0, 6.2832); ctx.stroke();
-      if (k < 3 && cam.z > 1.7) etiqueta(x + 12, y - 10, `#${k + 1} ${p.t}`, '#ffc93c', 12, 700);
+      ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - ph)})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, radio(p) + 4 + ph * 14, 0, 6.2832); ctx.stroke();
     });
   }
 
-  // seleccion
+  // 5) Seleccion
   if (seleccion) {
     const [x, y] = aPantalla(seleccion.x, seleccion.y);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x, y, radio(seleccion) * 1.7 + 7, 0, 6.2832); ctx.stroke();
-    etiqueta(x + 14, y + 4, seleccion.t, '#fff', 14, 800);
+    ctx.beginPath(); ctx.arc(x, y, radio(seleccion) * 1.5 + 7, 0, 6.2832); ctx.stroke();
   }
 
-  // etiquetas de islas (se desvanecen al acercarse) y titulos con mucho zoom
-  if (verEtiquetas) {
-    const alfaIsla = Math.max(0, Math.min(1, (3.2 - cam.z) / 1.6)) * Math.min(1, Math.max(0, (ahora - t0 - DURACION * 0.6) / 600));
-    if (alfaIsla > 0) for (const g of G) {
-      const [x, y] = aPantalla(g.x, g.y);
-      if (g.n < 8 && cam.z < 1.5) continue;            // generos pequenos: solo de cerca
-      ctx.globalAlpha = alfaIsla;
-      etiqueta(x, y, g.nombre, '#fff', 13 + Math.min(6, g.n / 25), 800, true);
-    }
-    ctx.globalAlpha = 1;
-    if (cam.z > 3.2) {
-      let n = 0;
-      for (let i = 0; i < P.length && n < 140; i++) {
-        if (!visible(i)) continue;
-        const [x, y] = aPantalla(P[i].x, P[i].y);
-        if (x < 0 || y < 0 || x > W || y > H) continue;
-        etiqueta(x + 7, y + 3, P[i].t, 'rgba(230,232,245,.8)', 11, 500);
-        n++;
-      }
-    }
+  dibujarEtiquetas(ahora, entrando, verCapa, visible, idsSel);
+}
+
+// ----- Etiquetas con nivel de detalle -----
+// Se colocan por prioridad (seleccion > islas > conexiones > tuyas > recomendadas > mas votadas)
+// y una etiqueta NO se dibuja si choca con otra ya puesta. El cupo crece con el zoom:
+// de lejos pocas, de cerca todas las que quepan sin encimarse.
+const anchos = new Map();
+function anchoTexto(texto, fuente) {
+  const k = fuente + '|' + texto;
+  let w = anchos.get(k);
+  if (w === undefined) { ctx.font = fuente; w = ctx.measureText(texto).width; anchos.set(k, w); }
+  return w;
+}
+function dibujarEtiquetas(ahora, entrando, verCapa, visible, idsSel) {
+  const ocupado = [];
+  const libre = (x, y, w, h) => ocupado.every((b) => x >= b[0] + b[2] || x + w <= b[0] || y >= b[1] + b[3] || y + h <= b[1]);
+  function poner(x, y, texto, color, tam, peso, centrado, alfa, opciones = {}) {
+    const fuente = `${peso} ${tam}px system-ui, "Segoe UI", sans-serif`;
+    const w = anchoTexto(texto, fuente);
+    const caja = [(centrado ? x - w / 2 : x) - 3, y - tam, w + 6, tam + 5];
+    if (caja[0] > W || caja[0] + caja[2] < 0 || caja[1] > H || caja[1] + caja[3] < 0) return false;
+    if (!opciones.forzar && !libre(...caja)) return false;
+    if (opciones.reservar !== false) ocupado.push(caja);
+    ctx.globalAlpha = alfa; etiqueta(x, y, texto, color, tam, peso, centrado); ctx.globalAlpha = 1;
+    return true;
+  }
+
+  if (seleccion) { const [x, y] = aPantalla(seleccion.x, seleccion.y); poner(x + 14, y + 5, seleccion.t, '#fff', 14, 800, false, 1, { forzar: true }); }
+  if (!verEtiquetas) return;
+
+  // islas: se desvanecen al acercarse
+  const alfaIsla = limitar((3 - cam.z) / 1.2) * limitar((ahora - t0 - DURACION * 0.6) / 600);
+  if (alfaIsla > 0.02) for (const g of G) {
+    if (g.n < 8 && cam.z < 1.5) continue;            // generos pequenos: solo de cerca
+    const [x, y] = aPantalla(g.x, g.y);
+    poner(x, y, g.nombre, '#fff', 13 + Math.min(6, g.n / 25), 800, true, alfaIsla, { reservar: alfaIsla > 0.4 });
+  }
+  if (entrando) return;
+
+  // titulos de las conexiones de la seleccion
+  for (const s of aristasSel) {
+    const q = porId.get(s.id); if (!q) continue;
+    const [x, y] = aPantalla(q.x, q.y);
+    poner(x + 8, y + 4, q.t, '#fff', 11.5, 600, false, 0.95);
+  }
+
+  // el resto, con cupo segun el zoom
+  if (cam.z < 1.3) return;
+  const alfa = limitar((cam.z - 1.3) / 0.35);
+  const cupo = Math.min(260, Math.round(8 * Math.pow(cam.z / 1.3, 2.2)));
+  const posRec = new Map(capa.recomendadas.map((r, k) => [r.id, k]));
+  let n = 0;
+  for (const i of orden) {
+    if (n >= cupo) break;
+    const p = P[i];
+    if (!visible(i) || p === seleccion || idsSel.has(p.id)) continue;
+    const [x, y] = aPantalla(p.x, p.y);
+    if (x < -10 || y < -10 || x > W || y > H) continue;
+    const mia = verCapa && capa.calificadas.has(p.id), k = verCapa ? posRec.get(p.id) : undefined;
+    let texto = p.t, color = seleccion ? 'rgba(225,228,242,.45)' : 'rgba(225,228,242,.8)', peso = 500;
+    if (mia) { color = '#ffe39a'; peso = 600; }
+    else if (k !== undefined && k < 3) { texto = `#${k + 1} ${p.t}`; color = '#ffc93c'; peso = 700; }
+    if (poner(x + 7, y + 4, texto, color, 11, peso, false, alfa)) n++;
   }
 }
 
@@ -304,6 +359,12 @@ function etiqueta(x, y, texto, color, tam, peso, centrado) {
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(4,4,10,.85)';
   ctx.strokeText(texto, x, y);
   ctx.fillStyle = color; ctx.fillText(texto, x, y);
+}
+
+// Orden de importancia para las etiquetas (se recalcula al cambiar tus datos)
+function recalcularOrden() {
+  const peso = (p) => (capa.calificadas.has(p.id) ? 1e6 : 0) + (capa.recomendadas.some((r) => r.id === p.id) ? 5e5 : 0) + p.v * 10 + p.r;
+  orden = P.map((_, i) => i).sort((a, b) => peso(P[b]) - peso(P[a]));
 }
 
 function bucle(ahora) {
@@ -323,9 +384,9 @@ function volarA(x, y, z) { vuelo = { inicio: performance.now(), dur: 900, de: { 
 function masCercano(sx, sy) {
   let mejor = null, d2 = 14 * 14;
   for (let i = 0; i < P.length; i++) {
-    if (resaltado && !resaltado.has(P[i].id)) continue;
     const [x, y] = aPantalla(P[i].x, P[i].y);
-    const d = (x - sx) ** 2 + (y - sy) ** 2;
+    let d = (x - sx) ** 2 + (y - sy) ** 2;
+    if (resaltado && !resaltado.has(P[i].id)) d *= 4;   // las resaltadas se eligen primero
     if (d < d2) { d2 = d; mejor = P[i]; }
   }
   return mejor;
@@ -340,16 +401,17 @@ cv.addEventListener('pointermove', (e) => {
     $('tooltip').style.display = 'none';
     return;
   }
-  hover = masCercano(e.clientX, e.clientY);
-  cv.classList.toggle('sobre', !!hover);
+  const h = masCercano(e.clientX, e.clientY);
+  cv.classList.toggle('sobre', !!h);
   const tt = $('tooltip');
-  if (hover) {
-    const mia = capa.calificadas.get(hover.id);
-    tt.innerHTML = `<strong>${escaparHtml(hover.t)}</strong><span>${hover.a} · ${escaparHtml(hover.genero)} · ${hover.v ? '★ ' + hover.r.toFixed(1) + ' (' + hover.v + ')' : 'sin votos'}${mia ? ' · tú: ' + '★'.repeat(mia) : ''}</span>`;
+  if (h) {
+    const mia = capa.calificadas.get(h.id);
+    tt.innerHTML = `<strong>${escaparHtml(h.t)}</strong><span>${h.a} · ${escaparHtml(h.genero)} · ${h.v ? '★ ' + h.r.toFixed(1) + ' (' + h.v + ')' : 'sin votos'}${mia ? ' · tú: ' + '★'.repeat(mia) : ''}</span>`;
     tt.style.display = 'block';
     tt.style.left = Math.min(e.clientX + 16, W - 270) + 'px'; tt.style.top = (e.clientY + 14) + 'px';
   } else tt.style.display = 'none';
 });
+cv.addEventListener('pointerleave', () => { $('tooltip').style.display = 'none'; });
 cv.addEventListener('pointerup', (e) => {
   cv.classList.remove('arrastrando');
   if (arrastre && !arrastre.movido) { const p = masCercano(e.clientX, e.clientY); p ? seleccionar(p) : cerrarSeleccion(); }
@@ -364,77 +426,116 @@ cv.addEventListener('wheel', (e) => {
 }, { passive: false });
 cv.addEventListener('dblclick', (e) => { const [x, y] = aMundo(e.clientX, e.clientY); volarA(x, y, cam.z * 2.2); });
 
-// ===================== SELECCION: FICHA + PARECIDAS =====================
-async function seleccionar(p, volar = true) {
+// La ficha siempre empieza debajo de la barra de comandos (la barra crece con tokens/salida)
+function acomodarPaneles() {
+  const b = $('barra').getBoundingClientRect(), f = $('ficha');
+  const arriba = b.bottom + 12;
+  f.style.top = arriba + 'px';
+  f.style.maxHeight = Math.max(170, innerHeight - arriba - 56) + 'px';
+}
+new ResizeObserver(acomodarPaneles).observe($('barra'));
+
+// ===================== SELECCION: FICHA + CONEXIONES =====================
+// Sin calificar: solo la ficha (calificar con comando + por que te la recomendaria), sin aristas.
+// Calificada: aparecen sus aristas hacia lo que te recomendariamos por ella, y la lista a la derecha.
+async function seleccionar(p, op = {}) {
+  const volar = op.volar !== false, conComando = op.comando !== false;
+  if (seleccion !== p) aristasSel = [];
   seleccion = p;
+  document.body.classList.add('con-ficha');
+  $('generos').classList.remove('abierto');
   if (volar) {
     const z = Math.max(cam.z, 2.6);
     const libre = W > 900 ? ((392 + (W - 332)) / 2 - W / 2) : 0;   // centro del hueco entre paneles
     volarA(p.x - libre / (escalaBase() * z), p.y, z);
   }
-  const ficha = $('ficha');
   const mia = capa.calificadas.get(p.id) || 0;
+  if (!mia) { aristasSel = []; $('parecidas').style.display = 'none'; }   // sin calificar: sin aristas
+  const ficha = $('ficha');
   ficha.style.display = 'block';
   ficha.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="cerrarSeleccion()">✕</button>
     ${posterHtml({ titulo: p.t, genero: p.genero, anio: p.a })}
     <div class="cuerpo"><h2>${escaparHtml(p.t)}</h2>
       <div class="meta">${p.a} · ID ${p.id} · ${p.v ? '★ ' + p.r.toFixed(2) + ' de ' + p.v + ' votos' : 'Nadie la calificó aún'}</div>
       <div class="chips"><span style="border-color:${p.color}">${escaparHtml(p.genero)}</span>${mia ? `<span style="color:var(--oro)">Tu calificación: ${'★'.repeat(mia)}</span>` : ''}</div>
-      <div class="seccion"><h3>${mia ? 'Cambiar tu calificación' : 'Califícala'}</h3><div id="zonaEstrellas"></div></div>
-      <div class="seccion"><h3>${mia ? 'Ya la viste' : '¿Por qué te la recomendaría?'}</h3><div id="zonaExp" style="color:var(--suave)">${mia ? 'Al calificarla sale de tus recomendaciones y alimenta tu perfil.' : 'Calculando…'}</div></div>
+      <div class="seccion"><h3>${mia ? 'Cambiar tu calificación' : 'Califícala'}</h3><div id="zonaEstrellas"></div>
+        <code class="cmd-previa" id="cmdPrevia"></code>
+        ${mia ? '' : '<p class="nota">Al calificarla aparecen sus conexiones con las películas que te recomendaríamos por ella.</p>'}</div>
+      <div class="seccion"><h3>${mia ? 'Sus conexiones' : '¿Por qué te la recomendaría?'}</h3><div id="zonaExp" style="color:var(--suave)">${mia ? 'Buscando lo que te recomendaríamos por ella…' : 'Calculando…'}</div></div>
     </div>`;
-  $('zonaEstrellas').appendChild(widgetEstrellas(mia, (n) => calificar(p.id, n)));
-  const [sim, exp] = await Promise.all([API.get('similares', { id: p.id, n: 20 }), mia ? null : API.explicar(p.id, true)]);
-  if (seleccion !== p) return;
-  parecidas = sim.items;
-  if (exp) $('zonaExp').innerHTML = barrasExplicacion(exp.texto);
-  const lista = $('listaParecidas');
-  lista.innerHTML = parecidas.map((s) => `<li><button data-id="${s.id}"><span class="punto-g" style="background:${NEON[s.genero] || '#888'}"></span>
-    <span>${escaparHtml(s.titulo)}<span class="sim" style="width:${Math.round(s.sim * 100)}%;background:${NEON[s.genero] || '#888'}"></span></span><small>${s.anio}</small></button></li>`).join('');
-  lista.querySelectorAll('button').forEach((b) => {
-    const q = porId.get(+b.dataset.id);
-    b.onclick = () => seleccionar(q);
-    b.onmouseenter = () => { hover = q; };
-  });
-  $('parecidas').style.display = 'block';
+  const previa = $('cmdPrevia'), base = `› calificar id ${p.id} `;
+  previa.textContent = base + '<1-5>';
+  const w = widgetEstrellas(mia, (n) => ejecutarVisible(`calificar id ${p.id} ${n}`));
+  w.querySelectorAll('button').forEach((b, k) => b.addEventListener('mouseenter', () => { previa.textContent = base + (k + 1); }));
+  w.addEventListener('mouseleave', () => { previa.textContent = base + '<1-5>'; });
+  $('zonaEstrellas').appendChild(w);
+  acomodarPaneles();
+
+  try {
+    if (mia) {
+      const sim = await API.get('similares', { id: p.id, n: 30 });
+      if (seleccion !== p) return;
+      aristasSel = sim.items.filter((s) => !capa.calificadas.has(s.id)).slice(0, 10);
+      selT = performance.now();
+      pintarConexiones(p, mia);
+      if (conComando) await ejecutarVisible(`buscar id ${p.id}`, { silencioso: true });
+    } else {
+      $('parecidas').style.display = 'none';
+      // explicar() trabaja sobre la ultima lista de recomendar(); el endpoint con completo=1
+      // arma el ranking de todo el catalogo y deja lista la explicacion del comando.
+      let texto = (await API.explicar(p.id, true)).texto;
+      if (conComando && seleccion === p) { const r = await ejecutarVisible(`explicar id ${p.id}`, { silencioso: true }); if (r) texto = r.texto; }
+      if (seleccion !== p) return;
+      $('zonaExp').innerHTML = barrasExplicacion(texto);
+    }
+  } catch { if (seleccion === p) $('zonaExp').textContent = 'No hay conexión con el motor.'; }
 }
+
+function pintarConexiones(p, mia) {
+  const gusta = mia >= 4;
+  $('tituloParecidas').textContent = gusta ? `Te las recomiendo porque te gustó` : `Parecidas (le diste ${mia}★)`;
+  $('zonaExp').innerHTML = gusta
+    ? `Las líneas doradas van a las ${aristasSel.length} películas que te recomendaríamos por haberle dado ${mia}★ (lista a la derecha).`
+    : `Le diste ${mia}★: sus parecidas pesan menos en tus recomendaciones. Las líneas muestran las ${aristasSel.length} más cercanas que aún no calificas.`;
+  const lista = $('listaParecidas');
+  lista.innerHTML = aristasSel.map((s) => `<li><button data-id="${s.id}"><span class="punto-g" style="background:${NEON[s.genero] || '#888'}"></span>
+    <span>${escaparHtml(s.titulo)}<span class="sim" style="width:${Math.round(s.sim * 100)}%;background:${NEON[s.genero] || '#888'}"></span></span><small>${s.anio}</small></button></li>`).join('');
+  lista.querySelectorAll('button').forEach((b) => { b.onclick = () => seleccionar(porId.get(+b.dataset.id)); });
+  $('parecidas').style.display = aristasSel.length ? 'block' : 'none';
+}
+
 function cerrarSeleccion() {
-  seleccion = null; parecidas = [];
+  seleccion = null; aristasSel = [];
+  document.body.classList.remove('con-ficha');
   $('ficha').style.display = 'none'; $('parecidas').style.display = 'none';
 }
 
-async function calificar(id, n) {
-  const r = await API.calificar(id, n);
-  toast(r.texto, 'Deshacer', deshacer);
-  await refrescarDatosPersonales();
-  if (seleccion) seleccionar(seleccion, false);
-}
-async function deshacer() {
-  const r = await API.deshacer();
-  toast(r.texto);
-  await refrescarDatosPersonales();
-  if (seleccion) seleccionar(seleccion, false);
-}
-
-// Votos y rating cambian al calificar: se actualizan sin mover el mapa
+// Votos, rating y tu capa cambian al calificar: se actualizan sin mover el mapa
 async function refrescarDatosPersonales() {
   const [pel, c] = await Promise.all([API.peliculas(), API.get('capa', { n: 12 })]);
   for (const x of pel) { const p = porId.get(x.id); if (p) { p.v = x.votos; p.r = x.rating; } }
   capa.calificadas = new Map(c.calificadas.map((x) => [x.id, x.e]));
   capa.recomendadas = c.recomendadas;
+  recalcularOrden();
 }
 
 // ===================== BARRA: ANALIZADOR LEXICO EN VIVO =====================
 const CLASE_TOKEN = { ENTERO: 'num', CADENA: 'cad', PUNTOS: 'sim', DESCONOCIDO: 'err',
   ID: 'aux', GENERO: 'aux', ANIO: 'aux', TOP: 'aux', USUARIO: 'aux', ON: 'aux', OFF: 'aux' };
-let ultimoAnalisis = null, sugeridas = [], idxSug = -1, esperaTok;
+let ultimoAnalisis = null, sugeridas = [], idxSug = -1, esperaTok, tecleo = 0;
 
-$('q').addEventListener('input', () => { clearTimeout(esperaTok); esperaTok = setTimeout(analizar, 90); });
+$('q').addEventListener('input', () => {
+  tecleo++;                                   // el usuario escribe: se cancela cualquier comando automatico
+  $('salida').style.display = 'none';
+  if (resaltado) { resaltado = null; actualizarCuenta(); }
+  clearTimeout(esperaTok); esperaTok = setTimeout(analizar, 90);
+});
 async function analizar() {
   const linea = $('q').value;
-  if (!linea.trim()) { $('tokens').innerHTML = ''; $('estadoLexer').textContent = ''; $('sugerencias').innerHTML = ''; ultimoAnalisis = null; return; }
-  const a = await API.get('tokens', { linea });
-  if ($('q').value !== linea) return;
+  if (!linea.trim()) { $('tokens').innerHTML = ''; $('estadoLexer').textContent = ''; $('sugerencias').innerHTML = ''; sugeridas = []; ultimoAnalisis = null; return; }
+  let a;
+  try { a = await API.get('tokens', { linea }); } catch { return; }
+  if ($('q').value !== linea) return;         // llego tarde: el texto ya cambio
   ultimoAnalisis = a;
   const colError = a.error ? +((a.error.match(/columna (\d+)/) || [])[1] || 0) : 0;
   $('tokens').innerHTML = a.esComando ? a.tokens.map((t) =>
@@ -443,7 +544,7 @@ async function analizar() {
   if (a.esComando) {
     est.className = a.valido ? 'ok' : 'error';
     est.textContent = a.valido ? `✓ Comando válido (${a.comando}) · Enter para ejecutar` : '✕ ' + a.error;
-    $('sugerencias').innerHTML = '';
+    sugeridas = []; $('sugerencias').innerHTML = '';
   } else {
     est.className = ''; est.textContent = '';
     const t = linea.trim().toLowerCase();
@@ -455,15 +556,16 @@ async function analizar() {
 }
 function pintarSugerencias() {
   $('sugerencias').innerHTML = sugeridas.map((p, i) => `<li><button class="${i === idxSug ? 'activa' : ''}" data-id="${p.id}"><span class="punto-g" style="background:${p.color}"></span>${escaparHtml(p.t)}<small>${p.a}</small></button></li>`).join('');
-  $('sugerencias').querySelectorAll('button').forEach((b) => b.onclick = () => elegirSugerencia(porId.get(+b.dataset.id)));
+  $('sugerencias').querySelectorAll('button').forEach((b) => { b.onclick = () => elegirSugerencia(porId.get(+b.dataset.id)); });
 }
-function elegirSugerencia(p) { $('sugerencias').innerHTML = ''; resaltado = null; actualizarCuenta(); seleccionar(p); }
+function elegirSugerencia(p) { sugeridas = []; $('sugerencias').innerHTML = ''; resaltado = null; actualizarCuenta(); seleccionar(p); }
 
 $('q').addEventListener('keydown', async (e) => {
   if (e.key === 'ArrowDown' && sugeridas.length) { idxSug = (idxSug + 1) % sugeridas.length; pintarSugerencias(); e.preventDefault(); }
   if (e.key === 'ArrowUp' && sugeridas.length) { idxSug = (idxSug - 1 + sugeridas.length) % sugeridas.length; pintarSugerencias(); e.preventDefault(); }
-  if (e.key === 'Escape') limpiar();
+  if (e.key === 'Escape') { limpiar(); $('q').blur(); }
   if (e.key !== 'Enter') return;
+  e.preventDefault();
   clearTimeout(esperaTok); await analizar();
   const a = ultimoAnalisis;
   if (!a) return;
@@ -472,28 +574,46 @@ $('q').addEventListener('keydown', async (e) => {
   ejecutarComando($('q').value, a.comando);
 });
 
-// Ejecuta el comando en el motor (lexer -> parser -> modulo) y pinta en el mapa
-// las peliculas que aparezcan en la respuesta.
-async function ejecutarComando(linea, tipo) {
-  const r = await API.comando(linea);
-  const salida = $('salida');
-  salida.style.display = 'block'; salida.textContent = r.texto;
+// Toda accion de la interfaz (estrellas, deshacer, generos, usuario, clic en una pelicula) se
+// ESCRIBE en la barra como comando, pasa por el lexer y el parser, y se ejecuta en el motor.
+async function ejecutarVisible(linea, opciones = {}) {
+  const mio = ++tecleo, q = $('q');
+  sugeridas = []; $('sugerencias').innerHTML = '';
+  if (!opciones.silencioso) $('salida').style.display = 'none';
+  for (let i = 1; i <= linea.length; i++) {
+    if (mio !== tecleo) return null;         // otra accion o el usuario tomaron la barra
+    q.value = linea.slice(0, i);
+    await esperar(9);
+  }
+  clearTimeout(esperaTok);
+  await analizar();
+  if (mio !== tecleo || !ultimoAnalisis || !ultimoAnalisis.valido) return null;
+  return ejecutarComando(linea, ultimoAnalisis.comando, opciones);
+}
+
+// Ejecuta el comando en el motor (lexer -> parser -> modulo) y refleja el resultado en el mapa.
+async function ejecutarComando(linea, tipo, opciones = {}) {
+  let r;
+  try { r = await API.comando(linea); } catch { toast('No hay conexión con el motor.'); return null; }
+  if (!opciones.silencioso) { const s = $('salida'); s.style.display = 'block'; s.textContent = r.texto; s.scrollTop = 0; }
   if (['CALIFICAR', 'DESHACER', 'CAMBIAR_USUARIO'].includes(tipo)) {
     await refrescarDatosPersonales();
-    if (tipo === 'CAMBIAR_USUARIO') { await llenarSelectorUsuarios($('selUsuario'), alCambiarUsuario); cerrarSeleccion(); }
-    return;
+    if (tipo === 'CAMBIAR_USUARIO') { await prepararSelector(); await alCambiarUsuario(); }
+    else {
+      if (tipo === 'CALIFICAR' && !r.texto.startsWith('ERROR')) toast(r.texto.split('\n')[0], 'Deshacer', () => ejecutarVisible('deshacer'));
+      if (seleccion) seleccionar(seleccion, { volar: false, comando: false });
+    }
+    return r;
   }
+  if (opciones.silencioso) return r;
   const ids = new Set();
   for (const l of r.texto.split('\n')) {
     if (l.startsWith('[DEV]')) continue;
     for (const m of l.matchAll(/\bID:?\s*(\d+)|\[(\d+)\]/g)) { const id = +(m[1] || m[2]); if (porId.has(id)) ids.add(id); }
   }
-  if (!ids.size) return;
-  if (ids.size > 1) cerrarSeleccion();
-  resaltado = ids;
-  actualizarCuenta();
-  if (ids.size === 1) { seleccionar(porId.get([...ids][0])); return; }
-  encuadrar([...ids].map((id) => porId.get(id)));
+  if (ids.size === 1) { resaltado = null; actualizarCuenta(); seleccionar(porId.get([...ids][0]), { comando: false }); }
+  else if (ids.size > 1) { cerrarSeleccion(); resaltado = ids; actualizarCuenta(); encuadrar([...ids].map((id) => porId.get(id))); }
+  return r;
 }
 function encuadrar(lista) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -502,36 +622,39 @@ function encuadrar(lista) {
   volarA((x0 + x1) / 2, (y0 + y1) / 2, Math.min(z, 6));
 }
 function limpiar() {
+  tecleo++;
   $('q').value = ''; $('tokens').innerHTML = ''; $('estadoLexer').textContent = ''; $('sugerencias').innerHTML = '';
-  $('salida').style.display = 'none'; resaltado = null; actualizarCuenta(); ultimoAnalisis = null;
+  sugeridas = []; $('salida').style.display = 'none'; resaltado = null; actualizarCuenta(); ultimoAnalisis = null;
 }
-$('limpiar').onclick = () => { limpiar(); volarA(0, -0.06, 0.84); };
+$('limpiar').onclick = () => { limpiar(); volarA(CAM_INICIAL.x, CAM_INICIAL.y, CAM_INICIAL.z); };
 function actualizarCuenta() { $('cuenta').textContent = `${resaltado ? resaltado.size : P.length} / ${P.length} películas`; }
 
-// Generos: al hacer clic se escribe y ejecuta el comando (pasa por el lexer)
+// Generos: al hacer clic se escribe y ejecuta el comando
 $('btnGeneros').onclick = () => { const g = $('generos'); g.classList.toggle('abierto'); $('btnGeneros').setAttribute('aria-expanded', g.classList.contains('abierto')); };
 function pintarGeneros() {
   $('generos').innerHTML = [...G].sort((a, b) => b.n - a.n).map((g) => `<button data-g="${g.nombre}"><span class="punto-g" style="background:${NEON[g.nombre] || '#888'}"></span>${g.nombre} <small style="color:var(--suave)">${g.n}</small></button>`).join('');
-  $('generos').querySelectorAll('button').forEach((b) => b.onclick = async () => {
-    $('q').value = `buscar genero "${b.dataset.g}"`;
-    await analizar();
-    ejecutarComando($('q').value, 'BUSCAR_GENERO');
-  });
+  $('generos').querySelectorAll('button').forEach((b) => { b.onclick = () => { $('generos').classList.remove('abierto'); ejecutarVisible(`buscar genero "${b.dataset.g}"`); }; });
 }
 
 // ===================== USUARIO Y TECLADO =====================
+// El selector tambien escribe el comando: usuario <n>
+async function prepararSelector() {
+  const sel = $('selUsuario');
+  await llenarSelectorUsuarios(sel, null);
+  sel.onchange = () => ejecutarVisible(`usuario ${sel.value}`);
+}
 // Al cambiar de usuario la camara vuela a 'su zona': lo que califico y lo que se le recomienda
 async function alCambiarUsuario() {
-  await refrescarDatosPersonales();
   cerrarSeleccion();
   const suyas = [...capa.calificadas.keys(), ...capa.recomendadas.map((r) => r.id)].map((id) => porId.get(id)).filter(Boolean);
   $('capa').checked = true;
-  if (suyas.length) encuadrar(suyas); else volarA(0, -0.06, 0.84);
+  if (suyas.length) encuadrar(suyas); else volarA(CAM_INICIAL.x, CAM_INICIAL.y, CAM_INICIAL.z);
 }
-$('capa').onchange = () => {};
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); ejecutarVisible('deshacer'); }
+  else if (e.ctrlKey || e.metaKey || e.altKey) return;
   else if (e.key.toLowerCase() === 'l') verEtiquetas = !verEtiquetas;
   else if (e.key.toLowerCase() === 'p') $('capa').checked = !$('capa').checked;
   else if (e.key === 'Escape') { cerrarSeleccion(); limpiar(); }
@@ -554,13 +677,14 @@ addEventListener('resize', redimensionar);
     porId = new Map(P.map((p) => [p.id, p]));
     console.log(m.dev);
     pintarGeneros(); actualizarCuenta();
-    await llenarSelectorUsuarios($('selUsuario'), alCambiarUsuario);
+    await prepararSelector();
     await refrescarDatosPersonales();
     $('cargando').style.opacity = '0';
     setTimeout(() => $('cargando').remove(), 600);
     t0 = performance.now();
     requestAnimationFrame(bucle);
   } catch (err) {
+    console.error(err);
     $('cargando').innerHTML = '<p>No hay conexión con el motor. Ejecuta <code>motor.exe --gui</code></p>';
   }
 })();
