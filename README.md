@@ -14,6 +14,7 @@ Se abre el navegador en http://127.0.0.1:8080 con tres interfaces sobre el mismo
 | Cine (web/cine.html) | Estilo streaming: portada, filas por genero, busqueda, ficha con explicacion y estrellas |
 | Panel (web/panel.html) | Defensa: catalogo en tabla, recomendaciones con 4 componentes, red de afinidad, estado de cada estructura, comparar tiempos, consola |
 | Descubre (web/descubre.html) | Tarjetas una a una con la cola de descubrir; teclas 1-5, S, Z |
+| **Mapa (web/mapa.html)** | Mundo 2D de peliculas parecidas (grafo de vecinos + layout por fuerzas). Busqueda por titulo o comandos con tokens del lexer en vivo; ficha con las 20 mas parecidas; tu capa personal encima |
 
 El servidor (src/gui/servidor.cpp, Winsock, sin librerias externas) solo escucha en 127.0.0.1 y llama a las funciones de modulos.h.
 Cada calificacion se guarda al momento en data/. Para apagar: boton Apagar o cerrar la ventana negra.

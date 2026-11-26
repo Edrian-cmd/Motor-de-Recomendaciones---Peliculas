@@ -88,6 +88,7 @@ Convención del "0 estrellas" (obligatoria):
 - API JSON (`/api/estado`, `peliculas`, `usuarios`, `historial`, `recomendar`, `explicar`, `calificar`, `deshacer`, `usuario`, `afinidad`, `vecinos`, `descubrir`, `siguiente`, `estadisticas`, `comparar`, `diagnostico`, `comando`, `apagar`): cada ruta llama a funciones de `modulos.h`.
 - Tres propuestas de interfaz en `web/` para que el grupo elija: **Cine**, **Panel** y **Descubre**. `index.html` permite elegir.
 - Cambios mínimos en el motor: `Interprete::procesarLinea` (para la consola web) y `usuarioEnPosicion` en persistencia.
+- **Mapa de películas** (`web/mapa.html` + `src/mapa/`): inspirado en Movie Vector Map. Matriz de similitud n×n (0.45 género + 0.20 año + 0.35 Jaccard colaborativo con conjuntos de bits), grafo de K=6 vecinas elegidas con el Max-Heap, layout por fuerzas (Fruchterman-Reingold con atracción a la isla del género), ~0.6 s al primer pedido. Capa personal: aros dorados (tus calificadas), pulsos (recomendadas) y líneas *te la recomiendo porque te gustó X*. La barra usa `/api/tokens` (lexer + parser en vivo) y `/api/comando`.
 - PROPUESTA: elegir una interfaz como principal para el video y la defensa, o quedarse con Panel para el profesor y Cine/Descubre para la demo.
 
 ## 7. Lo que FALTA (no es código del motor)

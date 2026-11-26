@@ -31,6 +31,7 @@ src/
   interprete/    main.cpp, interprete.*, lexer.*, parser.*, token.*, ast.*, gramatica.md
   persistencia/  persistencia.*                  (usuarios y calificaciones en data/)
   estadisticas/  estadisticas.cpp
+  mapa/          mapa.*                          (similitud, grafo de vecinos, layout por fuerzas)
   gui/           servidor.*                      (motor.exe --gui: servidor HTTP local + API JSON)
 web/             index.html, cine.html, panel.html, descubre.html, comun.js, comun.css
 tests/           pruebas aisladas de cada modulo (cada una con su main)
@@ -68,7 +69,7 @@ compilar.bat pruebas      # compila y ejecuta los tests de los modulos
 A mano (lo mismo que hace `compilar.bat`):
 
 ```bash
-g++ -std=c++11 -Wall -Wextra -Isrc/contrato -Isrc/catalogo -Isrc/perfiles -Isrc/recomendador -Isrc/afinidad -Isrc/interprete -Isrc/persistencia -Isrc/gui src/catalogo/*.cpp src/perfiles/*.cpp src/recomendador/*.cpp src/afinidad/*.cpp src/interprete/*.cpp src/persistencia/*.cpp src/estadisticas/*.cpp src/gui/*.cpp -o motor.exe -lws2_32
+g++ -std=c++11 -O2 -Wall -Wextra -Isrc/contrato -Isrc/catalogo -Isrc/perfiles -Isrc/recomendador -Isrc/afinidad -Isrc/interprete -Isrc/persistencia -Isrc/gui -Isrc/mapa src/catalogo/*.cpp src/perfiles/*.cpp src/recomendador/*.cpp src/afinidad/*.cpp src/interprete/*.cpp src/persistencia/*.cpp src/estadisticas/*.cpp src/gui/*.cpp src/mapa/*.cpp -o motor.exe -lws2_32
 ```
 
 Tests aislados (cada uno tiene su propio `main`, NO se compilan con `src/interprete/main.cpp`):
