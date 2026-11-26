@@ -40,6 +40,7 @@
   .punto-g { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .fila-cuenta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--suave); font-size: 12px; gap: 8px; }
   .fila-cuenta button { background: rgba(255,255,255,.06); border: 1px solid var(--borde); border-radius: 8px; padding: 4px 9px; cursor: pointer; font-size: 12px; }
+  .fila-cuenta .quitar-filtro { margin-left: 6px; color: var(--oro); border-color: rgba(255,201,60,.45); padding: 2px 8px; }
   #generos { display: none; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
   #generos.abierto { display: flex; }
   #generos button { display: inline-flex; gap: 6px; align-items: center; background: rgba(255,255,255,.04); border: 1px solid var(--borde); border-radius: 99px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
@@ -78,6 +79,34 @@
   #parecidas li small { color: var(--suave); font-variant-numeric: tabular-nums; }
   #parecidas .sim { display: block; height: 2px; margin-top: 4px; border-radius: 2px; }
 
+  @media (min-width: 1101px) { #parecidas { max-height: calc(100vh - 290px); } }
+  #parecidas section + section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde); }
+  #bloqueSim { display: none; }
+  .sub-h { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+  /* version y comunidad */
+  .version { font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 8px; text-decoration: none; color: #111; background: var(--oro); white-space: nowrap; }
+  .version.v2 { background: #b9c4e0; }
+  .btn-comunidad { background: rgba(255,255,255,.05); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  #comunidad { right: 16px; top: 72px; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 150px); overflow: auto; display: none; padding: 12px; z-index: 7; }
+  #comunidad.abierto { display: block; }
+  #comunidad h3 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+  #comunidad .nota { margin: 0 0 8px; }
+  #comunidad code, #parecidas code, #ficha code { font: 11.5px ui-monospace, Consolas, monospace; color: #c9a7ff; }
+  #listaUsuarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  #listaUsuarios button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; background: none; border: 0; text-align: left; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+  #listaUsuarios button:hover { background: rgba(255,255,255,.07); }
+  #listaUsuarios button[disabled] { cursor: default; opacity: .6; }
+  #listaUsuarios small { color: var(--suave); font-variant-numeric: tabular-nums; }
+  #listaUsuarios .barra-af { grid-column: 1 / -1; height: 2px; border-radius: 2px; background: #3ee8ff; }
+
+  /* leyenda */
+  #leyenda { right: 16px; bottom: 16px; padding: 8px 12px 10px; font-size: 12px; max-width: 290px; }
+  #leyenda button { background: none; border: 0; padding: 0; cursor: pointer; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+  #leyenda ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+  #leyenda li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; color: #cfd3e3; }
+  #leyenda.cerrada #contLeyenda { display: none; }
+
   #zona-toast { bottom: 58px; }
   #tooltip { position: fixed; pointer-events: none; z-index: 8; background: rgba(10,11,18,.92); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; display: none; max-width: 260px; }
   #tooltip strong { display: block; }
@@ -88,6 +117,7 @@
   #cargando .aro { width: 72px; height: 72px; border-radius: 50%; border: 4px solid rgba(255,255,255,.12); border-top-color: #fff; animation: gira 1s linear infinite; }
   #cargando p { color: var(--suave); margin: 0; }
   @keyframes gira { to { transform: rotate(360deg); } }
+  @media (max-width: 1100px) { #leyenda { display: none; } }
   @media (max-width: 760px) {
     #ayuda { display: none; }
     #parecidas { top: auto; bottom: 16px; right: 16px; max-height: 34vh; }
@@ -116,13 +146,24 @@
 
 <div id="arriba" class="flotante">
   <a class="icono" href="index.html" title="Volver al inicio" aria-label="Volver al inicio">⌂</a>
-  <select id="selUsuario" aria-label="Usuario activo"></select>
+  <a class="version" id="version" href="#"></a>
+  <button class="btn-comunidad" id="btnComunidad" aria-expanded="false" title="Ver los usuarios y tu afinidad con ellos">👥 <span id="nombreActivo">—</span> ▾</button>
   <label class="chk" title="Tus calificaciones y recomendaciones sobre el mapa (P)"><input type="checkbox" id="capa" checked> Mi capa</label>
   <button class="icono" id="apagar" title="Apagar el motor" aria-label="Apagar el motor">⏻</button>
 </div>
+<aside id="comunidad" class="flotante">
+  <h3>Comunidad</h3>
+  <p class="nota">Clic en un usuario: se escribe <code>afinidad usuario N</code> y el mapa muestra lo que tienen en común.<br>
+  Para <strong>cambiar</strong> de usuario escribe en la barra: <code>usuario N</code></p>
+  <ol id="listaUsuarios"></ol>
+</aside>
 
 <aside id="ficha" class="flotante" aria-live="polite"></aside>
-<aside id="parecidas" class="flotante"><h3 id="tituloParecidas">Recomendadas por ella</h3><ol id="listaParecidas"></ol></aside>
+<aside id="parecidas" class="flotante">
+  <section id="bloqueRec"><h3 id="tituloParecidas">Recomendadas por ella</h3><ol id="listaParecidas"></ol></section>
+  <section id="bloqueSim"><h3>Parecidas en el mapa <span class="sub-h">(no es recomendación)</span></h3><ol id="listaSimilares"></ol></section>
+</aside>
+<aside id="leyenda" class="flotante"><button id="btnLeyenda" aria-expanded="true">Leyenda ▾</button><div id="contLeyenda"></div></aside>
 <div id="tooltip"></div>
 <div id="ayuda" class="flotante">Rueda: zoom · Arrastrar: mover · Clic: detalles · <kbd>/</kbd> buscar · <kbd>P</kbd> mi capa · <kbd>L</kbd> etiquetas · <kbd>Ctrl+Z</kbd> deshacer · <kbd>Esc</kbd> cerrar</div>
 
@@ -137,7 +178,15 @@ const limitar = (v) => Math.max(0, Math.min(1, v));
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 let P = [], G = [], porId = new Map(), capa = { calificadas: new Map(), recomendadas: [] };
 let seleccion = null, resaltado = null, verEtiquetas = true;
+let capaN = 12, capaGenero = '';   // tamano del Top-N de la capa: lo cambia "recomendar top N [genero ...]"
 let aristasSel = [], selT = 0;   // conexiones de la pelicula seleccionada (solo si ya esta calificada)
+// Version 1: solo recomendaciones (Piero) y afinidad (Oliver).
+// Version 2 (mapa.html?v=2): ademas las "parecidas en el mapa" (similitud pelicula-pelicula de src/mapa).
+const V2 = new URLSearchParams(location.search).get('v') === '2';
+let similaresSel = [];           // v2: parecidas de la seleccion (lineas solidas plateadas)
+// Vista de afinidad (comando "afinidad usuario N"): en comun (cian) y colaborativas (magenta)
+let afin = null, nombresUsuarios = new Map();                // { id, nombre, pct, inter, union, comunes: Set, colab: Set, t }
+const CIAN = '#3ee8ff', MAGENTA = '#ff4fd8', PLATA = 'rgba(200,210,235,';
 let orden = [];                  // indices de P por importancia: tuyas, recomendadas y luego las mas votadas
 
 // ===================== CANVAS Y CAMARA =====================
@@ -197,50 +246,59 @@ function dibujar(ahora) {
   const entrando = ahora - t0 < DURACION + 400;
   const pos = P.map((p) => posicion(p, ahora));
   const visible = (i) => !resaltado || resaltado.has(P[i].id);
-  const verCapa = $('capa').checked;
-  const idsSel = new Set(aristasSel.map((s) => s.id));
+  const verCapa = $('capa').checked && !afin;   // en la vista de afinidad se oculta la capa
+  const idsSel = new Set([...aristasSel, ...similaresSel].map((s) => s.id));
 
-  // 1) Aristas: SOLO salen de peliculas que ya calificaste (hacia sus K vecinas del grafo)
-  if (verCapa && !entrando) {
+  // 0) v2: "parecidas en el mapa". Lineas solidas plateadas (no son recomendaciones):
+  //    de cada calificada a sus K vecinas del grafo del mapa, y de la seleccion a sus parecidas.
+  if (V2 && !entrando) {
     ctx.lineWidth = 0.7;
-    const a = seleccion ? 0.07 : 0.2;
-    for (const [id] of capa.calificadas) {
-      const p = porId.get(id); if (!p) continue;
-      const [ax, ay] = aPantalla(p.x, p.y);
-      ctx.strokeStyle = p.color + alfaHex(a);
+    if (verCapa) {
+      ctx.strokeStyle = PLATA + (seleccion ? 0.06 : 0.16) + ')';
       ctx.beginPath();
-      for (const j of p.nb) { const [bx, by] = aPantalla(P[j].x, P[j].y); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }
+      for (const [id] of capa.calificadas) {
+        const p = porId.get(id); if (!p) continue;
+        const [ax, ay] = aPantalla(p.x, p.y);
+        for (const j of p.nb) { const [bx, by] = aPantalla(P[j].x, P[j].y); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }
+      }
       ctx.stroke();
     }
-    // "te la recomiendo porque te gusto X": curva punteada de tu favorita a la recomendada
+    if (seleccion && similaresSel.length) {
+      const [sx, sy] = aPantalla(seleccion.x, seleccion.y);
+      const crec = easeOut(limitar((ahora - selT) / 700));
+      for (const s of similaresSel) {
+        const q = porId.get(s.id); if (!q) continue;
+        const [qx, qy] = aPantalla(q.x, q.y);
+        ctx.strokeStyle = PLATA + (0.25 + 0.5 * s.sim) + ')'; ctx.lineWidth = 0.8 + 1.4 * s.sim;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (qx - sx) * crec, sy + (qy - sy) * crec); ctx.stroke();
+      }
+    }
+  }
+
+  // 1) Un solo tipo de arista: "te la recomiendo porque te gusto X". Curva punteada desde tu
+  //    favorita (>= 4 estrellas) mas parecida hasta cada pelicula de tu Top-N actual.
+  //    Con una calificada seleccionada se resaltan solo las suyas (las mismas de su lista).
+  if ((verCapa || seleccion) && !entrando && !afin) {
     const fase = (ahora / 40) % 20;
-    ctx.setLineDash([4, 6]); ctx.lineDashOffset = -fase; ctx.lineWidth = 1.2;
-    ctx.strokeStyle = `rgba(255,201,60,${seleccion ? 0.15 : 0.45})`;
+    const crec = easeOut(limitar((ahora - selT) / 700));
+    ctx.setLineDash([4, 6]); ctx.lineDashOffset = -fase;
     for (const r of capa.recomendadas) {
       const a2 = porId.get(r.porque), b = porId.get(r.id);
       if (!a2 || !b) continue;
-      const [ax, ay] = aPantalla(a2.x, a2.y), [bx, by] = aPantalla(b.x, b.y);
+      const suya = seleccion && r.porque === seleccion.id;
+      if (!verCapa && !suya) continue;
+      ctx.lineWidth = suya ? 2 : 1.2;
+      ctx.strokeStyle = `rgba(255,201,60,${suya ? 0.95 : seleccion ? 0.12 : 0.45})`;
+      const [ax, ay] = aPantalla(a2.x, a2.y);
+      let [bx, by] = aPantalla(b.x, b.y);
+      if (suya) { bx = ax + (bx - ax) * crec; by = ay + (by - ay) * crec; }   // crecen al seleccionar
       const mx = (ax + bx) / 2 - (by - ay) * 0.18, my = (ay + by) / 2 + (bx - ax) * 0.18;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
     }
     ctx.setLineDash([]);
   }
 
-  // 2) Conexiones de la seleccion (calificada) con lo que te recomendariamos por ella; crecen al aparecer
-  if (seleccion && aristasSel.length) {
-    const [sx, sy] = aPantalla(seleccion.x, seleccion.y);
-    const crec = easeOut(limitar((ahora - selT) / 700));
-    const gusta = (capa.calificadas.get(seleccion.id) || 0) >= 4;
-    for (const s of aristasSel) {
-      const q = porId.get(s.id); if (!q) continue;
-      const [qx, qy] = aPantalla(q.x, q.y);
-      ctx.strokeStyle = gusta ? `rgba(255,214,110,${0.2 + 0.6 * s.sim})` : `rgba(220,224,240,${0.15 + 0.45 * s.sim})`;
-      ctx.lineWidth = 0.8 + 1.8 * s.sim;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (qx - sx) * crec, sy + (qy - sy) * crec); ctx.stroke();
-    }
-  }
-
-  // 3) Puntos: color del genero, sin brillo. Solo brillan las que calificaste.
+  // 2) Puntos: color del genero, sin brillo. Solo brillan las que calificaste.
   for (let i = 0; i < P.length; i++) {
     const p = P[i], [wx, wy, t] = pos[i];
     const [x, y] = aPantalla(wx, wy);
@@ -262,7 +320,7 @@ function dibujar(ahora) {
   }
   ctx.globalAlpha = 1;
 
-  // 4) Capa personal: aros dorados (tus calificadas) y pulso (recomendadas)
+  // 3) Capa personal: aros dorados (tus calificadas) y pulso (recomendadas)
   if (verCapa && !entrando) {
     for (const [id, e] of capa.calificadas) {
       const p = porId.get(id); if (!p) continue;
@@ -279,7 +337,10 @@ function dibujar(ahora) {
     });
   }
 
-  // 5) Seleccion
+  // 3b) Afinidad con otro usuario (grafo de Oliver)
+  if (afin && !entrando) dibujarAfinidad(ahora);
+
+  // 4) Seleccion
   if (seleccion) {
     const [x, y] = aPantalla(seleccion.x, seleccion.y);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
@@ -287,6 +348,55 @@ function dibujar(ahora) {
   }
 
   dibujarEtiquetas(ahora, entrando, verCapa, visible, idsSel);
+}
+
+// ----- Afinidad (comando "afinidad usuario N", grafo + Jaccard del Int.4) -----
+// Aro cian: la gustaron los dos (>= 4 estrellas), es la interseccion del Jaccard.
+// Aro magenta punteado: recomendacion colaborativa (al otro le gusto y tu aun no la ves).
+// Un medidor flotante sobre las comunes dibuja el porcentaje, con hilos cian hacia cada una.
+function dibujarAfinidad(ahora) {
+  const crec = easeOut(limitar((ahora - afin.t) / 800));
+  // el medidor va a la izquierda de las comunes (no tapa ninguna), a la altura de su centro
+  let minX = Infinity, sumY = 0, k = 0;
+  for (const id of afin.comunes.size ? afin.comunes : afin.colab) {
+    const p = porId.get(id); if (!p) continue;
+    const [x, y] = aPantalla(p.x, p.y); minX = Math.min(minX, x); sumY += y; k++;
+  }
+  if (!k) { const c = aPantalla(afin.centro[0], afin.centro[1]); minX = c[0]; sumY = c[1]; k = 1; }
+  const mx = Math.max(110, Math.min(W - 110, minX - 120)), my = Math.max(70, Math.min(H - 90, sumY / k));
+  // hilos de la interseccion
+  ctx.strokeStyle = 'rgba(62,232,255,.55)'; ctx.lineWidth = 1.2;
+  for (const id of afin.comunes) {
+    const p = porId.get(id); if (!p) continue;
+    const [x, y] = aPantalla(p.x, p.y);
+    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + (x - mx) * crec, my + (y - my) * crec); ctx.stroke();
+  }
+  // aros
+  const giro = (ahora / 60) % 20;
+  for (const id of afin.colab) {
+    const p = porId.get(id); if (!p) continue;
+    const [x, y] = aPantalla(p.x, p.y);
+    ctx.setLineDash([3, 4]); ctx.lineDashOffset = -giro;
+    ctx.strokeStyle = MAGENTA; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y, radio(p) + 5, 0, 6.2832); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const id of afin.comunes) {
+    const p = porId.get(id); if (!p) continue;
+    const [x, y] = aPantalla(p.x, p.y);
+    ctx.strokeStyle = CIAN; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(x, y, radio(p) + 6, 0, 6.2832); ctx.stroke();
+  }
+  // medidor del porcentaje
+  const R = 30;
+  ctx.fillStyle = 'rgba(10,12,22,.92)'; ctx.beginPath(); ctx.arc(mx, my, R + 6, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(62,232,255,.18)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = CIAN; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(mx, my, R, -Math.PI / 2, -Math.PI / 2 + Math.max(0.04, 6.2832 * afin.pct / 100 * crec)); ctx.stroke();
+  ctx.lineCap = 'butt';
+  etiqueta(mx, my + 5, (afin.pct * crec).toFixed(1) + '%', '#fff', 14, 800, true);
+  etiqueta(mx, my + R + 22, `Tú ∩ ${afin.nombre} · Jaccard ${afin.inter}/${afin.union}`, CIAN, 11.5, 700, true);
 }
 
 // ----- Etiquetas con nivel de detalle -----
@@ -326,8 +436,14 @@ function dibujarEtiquetas(ahora, entrando, verCapa, visible, idsSel) {
   }
   if (entrando) return;
 
+  // vista de afinidad: titulos de las comunes (cian) y de las colaborativas (magenta)
+  if (afin) {
+    for (const id of afin.comunes) { const q = porId.get(id); if (q) { const [x, y] = aPantalla(q.x, q.y); poner(x + 10, y + 4, q.t, CIAN, 12, 700, false, 1); } }
+    for (const id of afin.colab) { const q = porId.get(id); if (q) { const [x, y] = aPantalla(q.x, q.y); poner(x + 9, y + 4, q.t, '#ff9ae9', 11.5, 600, false, 0.95); } }
+  }
+
   // titulos de las conexiones de la seleccion
-  for (const s of aristasSel) {
+  for (const s of [...aristasSel, ...similaresSel]) {
     const q = porId.get(s.id); if (!q) continue;
     const [x, y] = aPantalla(q.x, q.y);
     poner(x + 8, y + 4, q.t, '#fff', 11.5, 600, false, 0.95);
@@ -414,7 +530,12 @@ cv.addEventListener('pointermove', (e) => {
 cv.addEventListener('pointerleave', () => { $('tooltip').style.display = 'none'; });
 cv.addEventListener('pointerup', (e) => {
   cv.classList.remove('arrastrando');
-  if (arrastre && !arrastre.movido) { const p = masCercano(e.clientX, e.clientY); p ? seleccionar(p) : cerrarSeleccion(); }
+  if (arrastre && !arrastre.movido) {
+    const p = masCercano(e.clientX, e.clientY);
+    if (p) seleccionar(p);
+    else if (seleccion) cerrarSeleccion();
+    else if (resaltado) quitarFiltro();      // clic en el vacio: quita el filtro
+  }
   arrastre = null;
 });
 cv.addEventListener('wheel', (e) => {
@@ -440,7 +561,7 @@ new ResizeObserver(acomodarPaneles).observe($('barra'));
 // Calificada: aparecen sus aristas hacia lo que te recomendariamos por ella, y la lista a la derecha.
 async function seleccionar(p, op = {}) {
   const volar = op.volar !== false, conComando = op.comando !== false;
-  if (seleccion !== p) aristasSel = [];
+  if (seleccion !== p) { aristasSel = []; similaresSel = []; }
   seleccion = p;
   document.body.classList.add('con-ficha');
   $('generos').classList.remove('abierto');
@@ -450,7 +571,7 @@ async function seleccionar(p, op = {}) {
     volarA(p.x - libre / (escalaBase() * z), p.y, z);
   }
   const mia = capa.calificadas.get(p.id) || 0;
-  if (!mia) { aristasSel = []; $('parecidas').style.display = 'none'; }   // sin calificar: sin aristas
+  if (!mia) { aristasSel = []; similaresSel = []; $('parecidas').style.display = 'none'; }   // sin calificar: sin aristas
   const ficha = $('ficha');
   ficha.style.display = 'block';
   ficha.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="cerrarSeleccion()">✕</button>
@@ -460,7 +581,7 @@ async function seleccionar(p, op = {}) {
       <div class="chips"><span style="border-color:${p.color}">${escaparHtml(p.genero)}</span>${mia ? `<span style="color:var(--oro)">Tu calificación: ${'★'.repeat(mia)}</span>` : ''}</div>
       <div class="seccion"><h3>${mia ? 'Cambiar tu calificación' : 'Califícala'}</h3><div id="zonaEstrellas"></div>
         <code class="cmd-previa" id="cmdPrevia"></code>
-        ${mia ? '' : '<p class="nota">Al calificarla aparecen sus conexiones con las películas que te recomendaríamos por ella.</p>'}</div>
+        ${mia ? '' : '<p class="nota">Si le das 4★ o 5★, las recomendaciones que vengan de ella se unirán con líneas punteadas.</p>'}</div>
       <div class="seccion"><h3>${mia ? 'Sus conexiones' : '¿Por qué te la recomendaría?'}</h3><div id="zonaExp" style="color:var(--suave)">${mia ? 'Buscando lo que te recomendaríamos por ella…' : 'Calculando…'}</div></div>
     </div>`;
   const previa = $('cmdPrevia'), base = `› calificar id ${p.id} `;
@@ -473,9 +594,18 @@ async function seleccionar(p, op = {}) {
 
   try {
     if (mia) {
-      const sim = await API.get('similares', { id: p.id, n: 30 });
-      if (seleccion !== p) return;
-      aristasSel = sim.items.filter((s) => !capa.calificadas.has(s.id)).slice(0, 10);
+      // Sus conexiones son EXACTAMENTE las lineas punteadas que salen de ella:
+      // las recomendaciones de tu Top-N cuya favorita mas parecida es esta pelicula.
+      aristasSel = capa.recomendadas.map((r, k) => ({ r, k })).filter((x) => x.r.porque === p.id).map(({ r, k }) => {
+        const q = porId.get(r.id);
+        return { id: r.id, titulo: q.t, genero: q.genero, anio: q.a, sim: r.sim, puesto: k + 1 };
+      });
+      if (V2) {
+        // v2: ademas sus parecidas del mapa (similitud pelicula-pelicula), que aun no calificaste
+        const sim = await API.get('similares', { id: p.id, n: 30 });
+        if (seleccion !== p) return;
+        similaresSel = sim.items.filter((s) => !capa.calificadas.has(s.id)).slice(0, 8);
+      }
       selT = performance.now();
       pintarConexiones(p, mia);
       if (conComando) await ejecutarVisible(`buscar id ${p.id}`, { silencioso: true });
@@ -492,31 +622,39 @@ async function seleccionar(p, op = {}) {
 }
 
 function pintarConexiones(p, mia) {
-  const gusta = mia >= 4;
-  $('tituloParecidas').textContent = gusta ? `Te las recomiendo porque te gustó` : `Parecidas (le diste ${mia}★)`;
-  $('zonaExp').innerHTML = gusta
-    ? `Las líneas doradas van a las ${aristasSel.length} películas que te recomendaríamos por haberle dado ${mia}★ (lista a la derecha).`
-    : `Le diste ${mia}★: sus parecidas pesan menos en tus recomendaciones. Las líneas muestran las ${aristasSel.length} más cercanas que aún no calificas.`;
+  const n = capa.recomendadas.length;
+  $('tituloParecidas').textContent = 'Te las recomiendo porque te gustó';
+  $('zonaExp').innerHTML = mia < 4
+    ? `Le diste ${mia}★. Solo las de 4★ o más cuentan como “te gustó”, por eso no salen líneas de ella.`
+    : aristasSel.length
+      ? `De tus ${n} recomendaciones actuales, ${aristasSel.length} vienen de esta película (las líneas punteadas resaltadas y la lista a la derecha).`
+      : `Ninguna de tus ${n} recomendaciones actuales viene de esta: cada una se parece más a otra de tus favoritas. Prueba <code>recomendar top ${Math.min(50, n + 10)}</code>.`;
   const lista = $('listaParecidas');
   lista.innerHTML = aristasSel.map((s) => `<li><button data-id="${s.id}"><span class="punto-g" style="background:${NEON[s.genero] || '#888'}"></span>
-    <span>${escaparHtml(s.titulo)}<span class="sim" style="width:${Math.round(s.sim * 100)}%;background:${NEON[s.genero] || '#888'}"></span></span><small>${s.anio}</small></button></li>`).join('');
-  lista.querySelectorAll('button').forEach((b) => { b.onclick = () => seleccionar(porId.get(+b.dataset.id)); });
-  $('parecidas').style.display = aristasSel.length ? 'block' : 'none';
+    <span>#${s.puesto} ${escaparHtml(s.titulo)}<span class="sim" style="width:${Math.round(s.sim * 100)}%;background:${NEON[s.genero] || '#888'}"></span></span><small>${s.anio}</small></button></li>`).join('');
+  $('bloqueRec').style.display = aristasSel.length ? 'block' : 'none';
+  const listaSim = $('listaSimilares');
+  listaSim.innerHTML = similaresSel.map((s) => `<li><button data-id="${s.id}"><span class="punto-g" style="background:#c8d2eb"></span>
+    <span>${escaparHtml(s.titulo)}<span class="sim" style="width:${Math.round(s.sim * 100)}%;background:#c8d2eb"></span></span><small>${Math.round(s.sim * 100)}%</small></button></li>`).join('');
+  $('bloqueSim').style.display = similaresSel.length ? 'block' : 'none';
+  if (V2 && similaresSel.length) $('zonaExp').innerHTML += ` <span style="color:#c8d2eb">Las líneas plateadas son sus ${similaresSel.length} parecidas en el mapa: se parecen a ella, pero el motor no las eligió para ti.</span>`;
+  $('parecidas').querySelectorAll('li button').forEach((b) => { b.onclick = () => seleccionar(porId.get(+b.dataset.id)); });
+  $('parecidas').style.display = aristasSel.length || similaresSel.length ? 'block' : 'none';
 }
 
 function cerrarSeleccion() {
-  seleccion = null; aristasSel = [];
+  seleccion = null; aristasSel = []; similaresSel = [];
   document.body.classList.remove('con-ficha');
   $('ficha').style.display = 'none'; $('parecidas').style.display = 'none';
 }
 
 // Votos, rating y tu capa cambian al calificar: se actualizan sin mover el mapa
 async function refrescarDatosPersonales() {
-  const [pel, c] = await Promise.all([API.peliculas(), API.get('capa', { n: 12 })]);
+  const [pel, c] = await Promise.all([API.peliculas(), API.get('capa', { n: capaN, genero: capaGenero })]);
   for (const x of pel) { const p = porId.get(x.id); if (p) { p.v = x.votos; p.r = x.rating; } }
   capa.calificadas = new Map(c.calificadas.map((x) => [x.id, x.e]));
   capa.recomendadas = c.recomendadas;
-  recalcularOrden();
+  recalcularOrden(); pintarLeyenda();
 }
 
 // ===================== BARRA: ANALIZADOR LEXICO EN VIVO =====================
@@ -527,7 +665,7 @@ let ultimoAnalisis = null, sugeridas = [], idxSug = -1, esperaTok, tecleo = 0;
 $('q').addEventListener('input', () => {
   tecleo++;                                   // el usuario escribe: se cancela cualquier comando automatico
   $('salida').style.display = 'none';
-  if (resaltado) { resaltado = null; actualizarCuenta(); }
+  if (resaltado || afin) quitarFiltro();
   clearTimeout(esperaTok); esperaTok = setTimeout(analizar, 90);
 });
 async function analizar() {
@@ -558,7 +696,7 @@ function pintarSugerencias() {
   $('sugerencias').innerHTML = sugeridas.map((p, i) => `<li><button class="${i === idxSug ? 'activa' : ''}" data-id="${p.id}"><span class="punto-g" style="background:${p.color}"></span>${escaparHtml(p.t)}<small>${p.a}</small></button></li>`).join('');
   $('sugerencias').querySelectorAll('button').forEach((b) => { b.onclick = () => elegirSugerencia(porId.get(+b.dataset.id)); });
 }
-function elegirSugerencia(p) { sugeridas = []; $('sugerencias').innerHTML = ''; resaltado = null; actualizarCuenta(); seleccionar(p); }
+function elegirSugerencia(p) { sugeridas = []; $('sugerencias').innerHTML = ''; quitarFiltro(); seleccionar(p); }
 
 $('q').addEventListener('keydown', async (e) => {
   if (e.key === 'ArrowDown' && sugeridas.length) { idxSug = (idxSug + 1) % sugeridas.length; pintarSugerencias(); e.preventDefault(); }
@@ -598,7 +736,7 @@ async function ejecutarComando(linea, tipo, opciones = {}) {
   if (!opciones.silencioso) { const s = $('salida'); s.style.display = 'block'; s.textContent = r.texto; s.scrollTop = 0; }
   if (['CALIFICAR', 'DESHACER', 'CAMBIAR_USUARIO'].includes(tipo)) {
     await refrescarDatosPersonales();
-    if (tipo === 'CAMBIAR_USUARIO') { await prepararSelector(); await alCambiarUsuario(); }
+    if (tipo === 'CAMBIAR_USUARIO') { afin = null; await prepararComunidad(); await alCambiarUsuario(); }
     else {
       if (tipo === 'CALIFICAR' && !r.texto.startsWith('ERROR')) toast(r.texto.split('\n')[0], 'Deshacer', () => ejecutarVisible('deshacer'));
       if (seleccion) seleccionar(seleccion, { volar: false, comando: false });
@@ -606,14 +744,50 @@ async function ejecutarComando(linea, tipo, opciones = {}) {
     return r;
   }
   if (opciones.silencioso) return r;
+  // afinidad usuario N: se separan las dos listas del texto (en comun / colaborativas) para
+  // dibujarlas distinto; aunque haya una sola pelicula, se ilumina (no se abre como ficha).
+  if (tipo === 'AFINIDAD') { mostrarAfinidad(r.texto, linea); return r; }
+  // recomendar top N [genero "X"]: no se oscurece el mapa; cambia cuantas recomendadas parpadean
+  if (tipo === 'RECOMENDAR' && !r.texto.startsWith('ERROR')) {
+    capaN = +((linea.match(/top\s+(\d+)/i) || [])[1] || 12);
+    capaGenero = (linea.match(/genero\s+"([^"]*)"/i) || [])[1] || '';
+    await refrescarDatosPersonales();
+    cerrarSeleccion(); quitarFiltro(); $('capa').checked = true;
+    const suyas = capa.recomendadas.flatMap((x) => [x.id, x.porque]).map((id) => porId.get(id)).filter(Boolean);
+    if (suyas.length) encuadrar(suyas);
+    return r;
+  }
   const ids = new Set();
   for (const l of r.texto.split('\n')) {
     if (l.startsWith('[DEV]')) continue;
     for (const m of l.matchAll(/\bID:?\s*(\d+)|\[(\d+)\]/g)) { const id = +(m[1] || m[2]); if (porId.has(id)) ids.add(id); }
   }
-  if (ids.size === 1) { resaltado = null; actualizarCuenta(); seleccionar(porId.get([...ids][0]), { comando: false }); }
-  else if (ids.size > 1) { cerrarSeleccion(); resaltado = ids; actualizarCuenta(); encuadrar([...ids].map((id) => porId.get(id))); }
+  if (ids.size === 1) { quitarFiltro(); seleccionar(porId.get([...ids][0]), { comando: false }); }
+  else if (ids.size > 1) { cerrarSeleccion(); quitarFiltro(); resaltado = ids; actualizarCuenta(); encuadrar([...ids].map((id) => porId.get(id))); }
   return r;
+}
+function mostrarAfinidad(texto, linea) {
+  const cab = texto.match(/Afinidad social con (.+?): ([\d.]+)% \(Jaccard: (\d+)\/(\d+)\)/);
+  if (!cab) { afin = null; return; }                    // ERROR del modulo: solo se ve el texto
+  const comunes = new Set(), colab = new Set();
+  let destino = null;
+  for (const l of texto.split('\n')) {
+    if (l.startsWith('[DEV]')) continue;
+    if (l.startsWith('Peliculas gustadas en comun')) { destino = comunes; continue; }
+    if (l.startsWith('Recomendaciones colaborativas')) { destino = colab; continue; }
+    const m = l.match(/\[(\d+)\]/);
+    if (destino && m && porId.has(+m[1])) destino.add(+m[1]);
+  }
+  cerrarSeleccion();
+  const todas = [...comunes, ...colab];
+  const idOtro = +((linea.match(/usuario\s+(\d+)/i) || [])[1] || 0);
+  afin = { id: idOtro, nombre: nombresUsuarios.get(idOtro) || cab[1], pct: +cab[2], inter: +cab[3], union: +cab[4],
+           comunes, colab, t: performance.now() };
+  const base = (comunes.size ? [...comunes] : todas).map((id) => porId.get(id));
+  afin.centro = base.length ? [base.reduce((s, p) => s + p.x, 0) / base.length, base.reduce((s, p) => s + p.y, 0) / base.length] : [cam.x, cam.y];
+  resaltado = todas.length ? new Set(todas) : null;
+  actualizarCuenta(); pintarLeyenda();
+  if (todas.length) encuadrar(todas.map((id) => porId.get(id)));
 }
 function encuadrar(lista) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -624,10 +798,22 @@ function encuadrar(lista) {
 function limpiar() {
   tecleo++;
   $('q').value = ''; $('tokens').innerHTML = ''; $('estadoLexer').textContent = ''; $('sugerencias').innerHTML = '';
-  sugeridas = []; $('salida').style.display = 'none'; resaltado = null; actualizarCuenta(); ultimoAnalisis = null;
+  sugeridas = []; $('salida').style.display = 'none'; quitarFiltro(); ultimoAnalisis = null;
 }
 $('limpiar').onclick = () => { limpiar(); volarA(CAM_INICIAL.x, CAM_INICIAL.y, CAM_INICIAL.z); };
-function actualizarCuenta() { $('cuenta').textContent = `${resaltado ? resaltado.size : P.length} / ${P.length} películas`; }
+// Cuenta + estado de la capa. Si hay un filtro (resultado de buscar genero/anio, historial...)
+// se ofrece quitarlo ahi mismo: el mapa oscurecido nunca queda "trabado".
+function actualizarCuenta() {
+  const c = $('cuenta');
+  if (afin) {
+    c.innerHTML = `<span style="color:${CIAN}">Afinidad con ${escaparHtml(afin.nombre)}: ${afin.pct}%</span> <button id="quitarFiltro" class="quitar-filtro">✕ quitar</button>`;
+    $('quitarFiltro').onclick = quitarFiltro;
+  } else if (resaltado) {
+    c.innerHTML = `${resaltado.size} / ${P.length} películas <button id="quitarFiltro" class="quitar-filtro">✕ quitar filtro</button>`;
+    $('quitarFiltro').onclick = quitarFiltro;
+  } else c.textContent = `${P.length} películas · capa: top ${capaN}${capaGenero ? ' ' + capaGenero : ''}`;
+}
+function quitarFiltro() { const habia = afin; resaltado = null; afin = null; actualizarCuenta(); if (habia) pintarLeyenda(); }
 
 // Generos: al hacer clic se escribe y ejecuta el comando
 $('btnGeneros').onclick = () => { const g = $('generos'); g.classList.toggle('abierto'); $('btnGeneros').setAttribute('aria-expanded', g.classList.contains('abierto')); };
@@ -637,12 +823,58 @@ function pintarGeneros() {
 }
 
 // ===================== USUARIO Y TECLADO =====================
-// El selector tambien escribe el comando: usuario <n>
-async function prepararSelector() {
-  const sel = $('selUsuario');
-  await llenarSelectorUsuarios(sel, null);
-  sel.onchange = () => ejecutarVisible(`usuario ${sel.value}`);
+// Comunidad: sirve para CONOCER a los usuarios y ver tu afinidad con ellos (clic -> se escribe
+// "afinidad usuario N"). Cambiar de usuario solo se hace escribiendo "usuario N" en la barra.
+async function prepararComunidad() {
+  const [estado, usuarios, vecinos] = await Promise.all([API.estado(), API.usuarios(), API.vecinos().catch(() => [])]);
+  const activo = estado.usuario.id;
+  nombresUsuarios = new Map(usuarios.map((u) => [u.id, u.nombre]));
+  $('nombreActivo').textContent = `${estado.usuario.nombre} · usuario ${activo}`;
+  const sim = new Map(vecinos.map((v) => [v.id, v.similitud]));   // aristas del grafo de Oliver
+  $('listaUsuarios').innerHTML = usuarios.map((u) => {
+    const s = sim.get(u.id);
+    return `<li><button data-id="${u.id}" ${u.id === activo ? 'disabled' : ''}>
+      <span>${escaparHtml(u.nombre)} <small>· ${u.id}</small></span><small>${u.id === activo ? 'tú' : s !== undefined ? 'vecino en el grafo · ≈' + Math.round(s * 100) + '%' : ''}</small>
+      ${s !== undefined && u.id !== activo ? `<span class="barra-af" style="width:${Math.max(3, Math.round(s * 100))}%"></span>` : ''}</button></li>`;
+  }).join('');
+  $('listaUsuarios').querySelectorAll('button:not([disabled])').forEach((b) => {
+    b.onclick = () => { cerrarComunidad(); ejecutarVisible(`afinidad usuario ${b.dataset.id}`); };
+  });
 }
+function cerrarComunidad() { $('comunidad').classList.remove('abierto'); $('btnComunidad').setAttribute('aria-expanded', 'false'); }
+$('btnComunidad').onclick = () => {
+  const abierto = $('comunidad').classList.toggle('abierto');
+  $('btnComunidad').setAttribute('aria-expanded', abierto);
+};
+
+// Leyenda: cambia con la version y con la vista de afinidad
+function pintarLeyenda() {
+  const aro = (c, extra = '') => `<svg width="26" height="16"><circle cx="13" cy="8" r="5.5" fill="none" stroke="${c}" stroke-width="2" ${extra}/><circle cx="13" cy="8" r="2" fill="#fff"/></svg>`;
+  const linea = (c, dash = '', w = 2) => `<svg width="26" height="16"><path d="M2 12 Q13 0 24 6" fill="none" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''}/></svg>`;
+  const items = afin ? [
+    [aro(CIAN), 'Les gustó a los dos (≥ 4★): intersección del Jaccard'],
+    [aro(MAGENTA, 'stroke-dasharray="2 2"'), `Recomendación colaborativa: le gustó a ${escaparHtml(afin.nombre)}, tú no la viste`],
+    [`<svg width="26" height="16"><circle cx="13" cy="8" r="6" fill="none" stroke="${CIAN}" stroke-width="3" stroke-dasharray="12 40"/></svg>`, 'Medidor: % de afinidad (Jaccard)'],
+  ] : [
+    [aro('#ffc93c'), 'Calificada por ti (brilla; aro más grueso = más ★)'],
+    [aro('rgba(255,255,255,.7)'), `Recomendada para ti (Top ${capaN}, late)`],
+    [`<svg width="26" height="16"><text x="0" y="12" fill="#ffc93c" font-size="11" font-weight="700">#1</text></svg>`, 'Primeras 3 recomendaciones'],
+    [linea('#ffc93c', '3 3'), '“Te la recomiendo porque te gustó…”'],
+    ...(V2 ? [[linea('rgba(200,210,235,.8)', '', 1.4), 'Parecida en el mapa (no es recomendación)']] : []),
+  ];
+  $('contLeyenda').innerHTML = '<ul>' + items.map(([s, t]) => `<li>${s}<span>${t}</span></li>`).join('') + '</ul>';
+}
+$('btnLeyenda').onclick = () => { const c = $('leyenda').classList.toggle('cerrada'); $('btnLeyenda').setAttribute('aria-expanded', !c); $('btnLeyenda').textContent = c ? 'Leyenda ▸' : 'Leyenda ▾'; };
+
+// Version: v1 (recomendaciones) o v2 (+ parecidas en el mapa); el boton lleva a la otra
+(function prepararVersion() {
+  const v = $('version');
+  v.textContent = V2 ? 'Mapa v2 · + parecidas' : 'Mapa v1';
+  v.title = V2 ? 'Ir a la versión 1 (sin parecidas)' : 'Ir a la versión 2 (con parecidas en el mapa)';
+  v.href = V2 ? 'mapa.html' : 'mapa.html?v=2';
+  if (V2) v.classList.add('v2');
+  document.title = (V2 ? 'Mapa v2' : 'Mapa v1') + ' · Motor de Recomendaciones';
+})();
 // Al cambiar de usuario la camara vuela a 'su zona': lo que califico y lo que se le recomienda
 async function alCambiarUsuario() {
   cerrarSeleccion();
@@ -657,7 +889,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.ctrlKey || e.metaKey || e.altKey) return;
   else if (e.key.toLowerCase() === 'l') verEtiquetas = !verEtiquetas;
   else if (e.key.toLowerCase() === 'p') $('capa').checked = !$('capa').checked;
-  else if (e.key === 'Escape') { cerrarSeleccion(); limpiar(); }
+  else if (e.key === 'Escape') { cerrarComunidad(); cerrarSeleccion(); limpiar(); }
 });
 botonApagar($('apagar'));
 addEventListener('resize', redimensionar);
@@ -677,8 +909,9 @@ addEventListener('resize', redimensionar);
     porId = new Map(P.map((p) => [p.id, p]));
     console.log(m.dev);
     pintarGeneros(); actualizarCuenta();
-    await prepararSelector();
+    await prepararComunidad();
     await refrescarDatosPersonales();
+    pintarLeyenda();
     $('cargando').style.opacity = '0';
     setTimeout(() => $('cargando').remove(), 600);
     t0 = performance.now();

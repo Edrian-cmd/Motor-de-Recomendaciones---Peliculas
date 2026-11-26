@@ -3,6 +3,9 @@
 
 using namespace std;
 
+// Limite de "recomendar top N": mas de 50 ya no se lee en pantalla ni en el mapa.
+static const int TOP_MAXIMO = 50;
+
 Parser::Parser(const vector<Token>& tokens) : tokens(tokens), pos(0) {}
 
 const string& Parser::mensajeError() const { return error; }
@@ -146,6 +149,14 @@ Comando* Parser::parsearRecomendar() {
     int n;
     string genero;
     if (!esperar(TipoToken::TOP, "'top'")) return nullptr;
+    // Chequeo semantico: un top fuera de rango (0, 100000...) es un error de
+    // la linea, no del modulo. Se marca en la columna del numero.
+    if (actual().tipo == TipoToken::ENTERO && (actual().valor < 1 || actual().valor > TOP_MAXIMO)) {
+        ostringstream rango;
+        rango << "un top entre 1 y " << TOP_MAXIMO;
+        fallar(rango.str());
+        return nullptr;
+    }
     if (!leerEntero(n)) return nullptr;
     if (actual().tipo == TipoToken::GENERO) {              // parte opcional
         pos++;

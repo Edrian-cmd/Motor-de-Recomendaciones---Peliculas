@@ -7,14 +7,14 @@ Todo lo relacionado a Github y VS Code ya seria cuestion de aprender a usarlo ut
 ## Interfaz grafica (recomendado)
 
 Doble clic en `abrir_interfaz.bat` (o en la terminal: `.\compilar.bat` y luego `.\motor.exe --gui`).
-Se abre el navegador en http://127.0.0.1:8080 con tres interfaces sobre el mismo motor C++:
+Se abre el navegador en http://127.0.0.1:8080 con dos versiones del mapa de peliculas sobre el mismo motor C++:
 
-| Interfaz | Para que sirve |
+| Version | Que muestra |
 |---|---|
-| Cine (web/cine.html) | Estilo streaming: portada, filas por genero, busqueda, ficha con explicacion y estrellas |
-| Panel (web/panel.html) | Defensa: catalogo en tabla, recomendaciones con 4 componentes, red de afinidad, estado de cada estructura, comparar tiempos, consola |
-| Descubre (web/descubre.html) | Tarjetas una a una con la cola de descubrir; teclas 1-5, S, Z |
-| **Mapa (web/mapa.html)** | Mundo 2D de peliculas parecidas (grafo de vecinos + layout por fuerzas). Busqueda por titulo o comandos con tokens del lexer en vivo; ficha con las 20 mas parecidas; tu capa personal encima |
+| **Mapa v1** (web/mapa.html) | Solo lo que calcula el motor: tus calificaciones, tu Top-N (`recomendar top N`, 1 a 50) con la linea *te la recomiendo porque te gusto X*, y la afinidad con otro usuario (`afinidad usuario N`: en comun, colaborativas y % de Jaccard). Todo se hace con comandos que pasan por el lexer y el parser |
+| **Mapa v2** (web/mapa.html?v=2) | Lo mismo que la v1 + las peliculas parecidas en el mapa (lineas plateadas, similitud pelicula-pelicula de src/mapa) |
+
+Guia de uso y diferencias para el grupo: `docs/Guia_Mapas_v1_v2.pdf`. Cambios de logica: `docs/CAMBIOS_LOGICA.md`.
 
 El servidor (src/gui/servidor.cpp, Winsock, sin librerias externas) solo escucha en 127.0.0.1 y llama a las funciones de modulos.h.
 Cada calificacion se guarda al momento en data/. Para apagar: boton Apagar o cerrar la ventana negra.

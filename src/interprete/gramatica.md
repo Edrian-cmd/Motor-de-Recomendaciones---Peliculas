@@ -7,7 +7,7 @@ buscar     = "buscar" ( "id" ENTERO
                       | "genero" CADENA
                       | "anio" ENTERO [ ".." ENTERO ] ) ;
 calificar  = "calificar" "id" ENTERO ENTERO ;
-recomendar = "recomendar" "top" ENTERO [ "genero" CADENA ] ;
+recomendar = "recomendar" "top" ENTERO [ "genero" CADENA ] ;   (* ENTERO entre 1 y 50 *)
 explicar   = "explicar" "id" ENTERO ;
 afinidad   = "afinidad" "usuario" ENTERO ;
 usuario    = "usuario" ENTERO ;          (* cambia el usuario activo *)

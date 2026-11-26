@@ -358,7 +358,8 @@ static string apiSimilares(int id, int n) {
 // Capa personal: lo que califico el usuario activo y sus recomendaciones,
 // cada una con la favorita del usuario (>= 4 estrellas) que mas se le parece,
 // para dibujar en el mapa la linea "te la recomiendo porque te gusto X".
-static string apiCapa(int n) {
+static string apiCapa(int n, const string& genero) {
+    if (n < 1 || n > 50) n = 12;              // mismo limite que el parser
     int capacidad = 64;
     Calificacion* propias = nullptr;
     int h = 0;
@@ -375,7 +376,7 @@ static string apiCapa(int n) {
         o << (i ? "," : "") << "{\"id\":" << propias[i].idPelicula << ",\"e\":" << propias[i].estrellas << "}";
     o << "],\"recomendadas\":[";
 
-    string texto = recomendar(n, "");
+    string texto = recomendar(n, genero);
     istringstream lineas(texto);
     string linea;
     bool primero = true;
@@ -439,7 +440,7 @@ static Respuesta despacharApi(const string& ruta, const string& q) {
     if (ruta == "/api/estado")       return json(apiEstado());
     if (ruta == "/api/mapa")         return json(apiMapa());
     if (ruta == "/api/similares")    return json(apiSimilares(parametroEntero(q, "id", 0), parametroEntero(q, "n", 20)));
-    if (ruta == "/api/capa")         return json(apiCapa(parametroEntero(q, "n", 12)));
+    if (ruta == "/api/capa")         return json(apiCapa(parametroEntero(q, "n", 12), parametro(q, "genero")));
     if (ruta == "/api/tokens")       return json(apiTokens(parametro(q, "linea")));
     if (ruta == "/api/peliculas")    return json(apiPeliculas());
     if (ruta == "/api/usuarios")     return json(apiUsuarios());

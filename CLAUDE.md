@@ -33,7 +33,7 @@ src/
   estadisticas/  estadisticas.cpp
   mapa/          mapa.*                          (similitud, grafo de vecinos, layout por fuerzas)
   gui/           servidor.*                      (motor.exe --gui: servidor HTTP local + API JSON)
-web/             index.html, cine.html, panel.html, descubre.html, comun.js, comun.css
+web/             index.html, mapa.html (v1 y v2 con ?v=2), comun.js, comun.css
 tests/           pruebas aisladas de cada modulo (cada una con su main)
 data/            peliculas.txt, usuarios.txt, calificaciones.txt
 docs/            CONTEXTO_PROYECTO.md
