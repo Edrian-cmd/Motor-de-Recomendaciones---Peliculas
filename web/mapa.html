@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de películas · Motor de Recomendaciones</title>
+<link rel="stylesheet" href="comun.css">
+<style>
+  :root { --bg: #04040a; --panel: rgba(14,15,24,.86); --borde: rgba(255,255,255,.09); --texto: #eceef6; --suave: #8f94aa; --oro: #ffc93c; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--texto); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  canvas#mundo { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  canvas#mundo.arrastrando { cursor: grabbing; }
+  canvas#mundo.sobre { cursor: pointer; }
+  .flotante { position: fixed; background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; backdrop-filter: blur(14px); z-index: 5; }
+
+  /* barra de busqueda / comandos (analizador lexico) */
+  #barra { top: 16px; left: 16px; width: min(440px, calc(100vw - 32px)); padding: 10px; }
+  .entrada { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.05); border: 1px solid var(--borde); border-radius: 10px; padding: 0 10px; }
+  .entrada:focus-within { border-color: #5b8cff; box-shadow: 0 0 0 3px rgba(91,140,255,.2); }
+  .entrada input { flex: 1; background: none; border: 0; outline: none; padding: 10px 0; min-width: 0; }
+  .entrada .lupa { color: var(--suave); }
+  .entrada button { background: none; border: 0; color: var(--suave); cursor: pointer; font-size: 16px; padding: 4px; }
+  #tokens { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; min-height: 0; }
+  .tok { font: 11px/1 ui-monospace, Consolas, monospace; padding: 4px 7px; border-radius: 6px; border: 1px solid; display: inline-flex; gap: 5px; align-items: baseline; animation: aparece .15s ease-out; }
+  .tok b { font-weight: 700; opacity: .75; font-size: 9.5px; letter-spacing: .03em; }
+  .tok.cmd { color: #c9a7ff; border-color: rgba(201,167,255,.4); background: rgba(201,167,255,.08); }
+  .tok.aux { color: #8fb5ff; border-color: rgba(143,181,255,.4); background: rgba(143,181,255,.08); }
+  .tok.num { color: #ffc93c; border-color: rgba(255,201,60,.4); background: rgba(255,201,60,.08); }
+  .tok.cad { color: #6ee3a5; border-color: rgba(110,227,165,.4); background: rgba(110,227,165,.08); }
+  .tok.sim { color: #cfd3e0; border-color: rgba(207,211,224,.3); }
+  .tok.err { color: #ff6b81; border-color: rgba(255,107,129,.55); background: rgba(255,107,129,.1); }
+  @keyframes aparece { from { opacity: 0; transform: translateY(-3px); } }
+  #estadoLexer { font-size: 12px; margin-top: 6px; color: var(--suave); min-height: 0; }
+  #estadoLexer.ok { color: #6ee3a5; } #estadoLexer.error { color: #ff6b81; }
+  #sugerencias { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; max-height: 300px; overflow: auto; }
+  #sugerencias li button { width: 100%; text-align: left; background: none; border: 0; padding: 7px 8px; border-radius: 8px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  #sugerencias li button:hover, #sugerencias li button.activa { background: rgba(255,255,255,.07); }
+  #sugerencias small { color: var(--suave); margin-left: auto; }
+  .punto-g { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .fila-cuenta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--suave); font-size: 12px; gap: 8px; }
+  .fila-cuenta button { background: rgba(255,255,255,.06); border: 1px solid var(--borde); border-radius: 8px; padding: 4px 9px; cursor: pointer; font-size: 12px; }
+  #generos { display: none; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  #generos.abierto { display: flex; }
+  #generos button { display: inline-flex; gap: 6px; align-items: center; background: rgba(255,255,255,.04); border: 1px solid var(--borde); border-radius: 99px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+  #generos button:hover { background: rgba(255,255,255,.1); }
+  #salida { display: none; margin-top: 8px; max-height: 120px; overflow: auto; white-space: pre-wrap; font: 11.5px/1.5 ui-monospace, Consolas, monospace; color: #c7cbe0; background: rgba(0,0,0,.35); border-radius: 8px; padding: 8px; }
+
+  /* esquina superior derecha */
+  #arriba { top: 16px; right: 16px; padding: 8px; display: flex; gap: 8px; align-items: center; }
+  #arriba select { background: rgba(255,255,255,.05); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; }
+  #arriba select option { color: #111; }
+  .chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 13px; padding: 0 6px; user-select: none; }
+  .chk input { accent-color: var(--oro); }
+  .icono { background: rgba(255,255,255,.05); border: 1px solid var(--borde); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; display: grid; place-items: center; text-decoration: none; color: var(--texto); }
+
+  /* ficha (izquierda) y parecidas (derecha) */
+  #ficha { left: 16px; bottom: 56px; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 260px); overflow: auto; display: none; }
+  #ficha .poster { border-radius: 14px 14px 0 0; aspect-ratio: 16/10; box-shadow: none; padding: 16px; }
+  #ficha .poster-titulo { font-size: 22px; }
+  #ficha .cuerpo { padding: 14px 16px 16px; }
+  #ficha h2 { margin: 0; font-size: 22px; line-height: 1.15; }
+  #ficha .meta { color: var(--suave); margin: 4px 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chips span { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.06); border: 1px solid var(--borde); }
+  .seccion { margin-top: 14px; }
+  .seccion h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+  #ficha .cerrar { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.45); border: 0; color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; z-index: 2; }
+  #parecidas { right: 16px; top: 72px; width: min(300px, calc(100vw - 32px)); max-height: calc(100vh - 140px); overflow: auto; display: none; padding: 12px 6px 12px 12px; }
+  #parecidas h3 { margin: 0 6px 8px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+  #parecidas ol { list-style: none; margin: 0; padding: 0; }
+  #parecidas li button { width: 100%; display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; background: none; border: 0; text-align: left; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  #parecidas li button:hover { background: rgba(255,255,255,.07); }
+  #parecidas li small { color: var(--suave); font-variant-numeric: tabular-nums; }
+  #parecidas .sim { display: block; height: 2px; margin-top: 4px; border-radius: 2px; }
+
+  #zona-toast { bottom: 58px; }
+  #tooltip { position: fixed; pointer-events: none; z-index: 8; background: rgba(10,11,18,.92); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; display: none; max-width: 260px; }
+  #tooltip strong { display: block; }
+  #tooltip span { color: var(--suave); font-size: 12px; }
+  #ayuda { left: 50%; transform: translateX(-50%); bottom: 12px; padding: 6px 14px; font-size: 12px; color: var(--suave); border-radius: 99px; white-space: nowrap; }
+  #ayuda kbd { background: rgba(255,255,255,.1); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+  #cargando { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; z-index: 20; background: var(--bg); transition: opacity .6s; }
+  #cargando .aro { width: 72px; height: 72px; border-radius: 50%; border: 4px solid rgba(255,255,255,.12); border-top-color: #fff; animation: gira 1s linear infinite; }
+  #cargando p { color: var(--suave); margin: 0; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (max-width: 760px) {
+    #ayuda { display: none; }
+    #parecidas { top: auto; bottom: 16px; right: 16px; max-height: 34vh; }
+    #ficha { bottom: auto; top: 160px; max-height: 40vh; }
+    #arriba { top: auto; bottom: 16px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="mundo" aria-label="Mapa interactivo de películas: cada punto es una película y las parecidas quedan cerca"></canvas>
+
+<div id="cargando"><div class="aro"></div><p>Construyendo el mundo: similitud, grafo de vecinos y fuerzas…</p></div>
+
+<section id="barra" class="flotante">
+  <div class="entrada">
+    <span class="lupa">⌕</span>
+    <input id="q" autocomplete="off" spellcheck="false" placeholder='Película o comando: buscar genero "Terror"' aria-label="Buscar película o escribir un comando">
+    <button id="limpiar" title="Limpiar (Esc)" aria-label="Limpiar">✕</button>
+  </div>
+  <div id="tokens" aria-live="polite"></div>
+  <div id="estadoLexer"></div>
+  <ul id="sugerencias"></ul>
+  <pre id="salida"></pre>
+  <div class="fila-cuenta"><span id="cuenta">— películas</span><button id="btnGeneros" aria-expanded="false">Géneros ▾</button></div>
+  <div id="generos"></div>
+</section>
+
+<div id="arriba" class="flotante">
+  <a class="icono" href="index.html" title="Volver al inicio" aria-label="Volver al inicio">⌂</a>
+  <select id="selUsuario" aria-label="Usuario activo"></select>
+  <label class="chk" title="Tus calificaciones y recomendaciones sobre el mapa (P)"><input type="checkbox" id="capa" checked> Mi capa</label>
+  <button class="icono" id="apagar" title="Apagar el motor" aria-label="Apagar el motor">⏻</button>
+</div>
+
+<aside id="ficha" class="flotante" aria-live="polite"></aside>
+<aside id="parecidas" class="flotante"><h3>Las 20 más parecidas</h3><ol id="listaParecidas"></ol></aside>
+<div id="tooltip"></div>
+<div id="ayuda" class="flotante">Rueda: zoom · Arrastrar: mover · Clic: detalles · <kbd>/</kbd> buscar · <kbd>P</kbd> mi capa · <kbd>L</kbd> etiquetas · <kbd>Esc</kbd> cerrar</div>
+
+<script src="comun.js"></script>
+<script>
+// ===================== DATOS =====================
+const NEON = { 'Accion': '#ff6b4a', 'Sci-Fi': '#5b8cff', 'Drama': '#c77dff', 'Comedia': '#ffd23f', 'Animacion': '#2ee6b6',
+  'Terror': '#ff3b6b', 'Thriller': '#3fb7ff', 'Romance': '#ff7ac6', 'Fantasia': '#a98bff', 'Aventura': '#6ee35a',
+  'Western': '#e0a458', 'Documental': '#9fb3c8', 'Musical': '#ff5cf0' };
+const $ = (id) => document.getElementById(id);
+let P = [], G = [], porId = new Map(), capa = { calificadas: new Map(), recomendadas: [] };
+let seleccion = null, parecidas = [], resaltado = null, hover = null, verEtiquetas = true;
+
+// ===================== CANVAS Y CAMARA =====================
+const cv = $('mundo'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const cam = { x: 0, y: -0.06, z: 0.84 };   // un poco alejada: que ninguna isla quede bajo los paneles
+let vuelo = null;            // animacion de camara
+let t0 = performance.now();      // inicio de la animacion de entrada
+let estrellas = [];
+
+function redimensionar() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  estrellas = Array.from({ length: 260 }, () => ({ x: Math.random() * 2.6 - 1.3, y: Math.random() * 2.6 - 1.3, r: Math.random() * 1.1 + 0.2, a: Math.random() * 0.5 + 0.1 }));
+}
+const escalaBase = () => Math.min(W, H) * 0.44;
+const aPantalla = (x, y) => [(x - cam.x) * escalaBase() * cam.z + W / 2, (y - cam.y) * escalaBase() * cam.z + H / 2];
+const aMundo = (sx, sy) => [(sx - W / 2) / (escalaBase() * cam.z) + cam.x, (sy - H / 2) / (escalaBase() * cam.z) + cam.y];
+
+// Sprite de brillo por genero (degradado radial pre-dibujado: rapido de pintar)
+const sprites = {};
+function sprite(color) {
+  if (sprites[color]) return sprites[color];
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, color + 'cc'); gr.addColorStop(0.25, color + '55'); gr.addColorStop(1, color + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return (sprites[color] = c);
+}
+
+// ===================== ANIMACION DE ENTRADA =====================
+// Cada pelicula sale del centro y "explota" hacia su lugar, en orden de distancia.
+const DURACION = 2200;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+function posicion(p, ahora) {
+  const t = Math.min(1, Math.max(0, (ahora - t0 - 300 - p.retraso) / 1100));
+  const e = easeOut(t);
+  return [p.ox + (p.x - p.ox) * e, p.oy + (p.y - p.oy) * e, t];
+}
+
+// ===================== DIBUJO =====================
+function radio(p) { return (1.6 + Math.min(4, Math.sqrt(p.v) * 0.9)) * Math.pow(cam.z, 0.45); }
+
+function dibujar(ahora) {
+  ctx.clearRect(0, 0, W, H);
+  // fondo: estrellas con paralaje suave
+  for (const e of estrellas) {
+    const sx = (e.x - cam.x * 0.15) * Math.min(W, H) * 0.55 + W / 2, sy = (e.y - cam.y * 0.15) * Math.min(W, H) * 0.55 + H / 2;
+    ctx.fillStyle = `rgba(255,255,255,${e.a * 0.5})`;
+    ctx.fillRect(sx, sy, e.r, e.r);
+  }
+  const entrando = ahora - t0 < DURACION + 400;
+  const pos = P.map((p) => posicion(p, ahora));
+  const visible = (i) => !resaltado || resaltado.has(P[i].id);
+
+  // red de vecinos (grafo): muy tenue, mas visible con zoom
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineWidth = 0.6;
+  const alfaRed = Math.min(0.16, 0.035 * cam.z) * (entrando ? Math.min(1, (ahora - t0) / DURACION) : 1);
+  if (alfaRed > 0.01) {
+    for (let i = 0; i < P.length; i++) {
+      const [ax, ay] = aPantalla(pos[i][0], pos[i][1]);
+      for (const j of P[i].nb) {
+        if (j < i && P[j].nb.includes(i)) continue;
+        const [bx, by] = aPantalla(pos[j][0], pos[j][1]);
+        ctx.strokeStyle = P[i].color + Math.round(alfaRed * (visible(i) && visible(j) ? 255 : 40)).toString(16).padStart(2, '0');
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      }
+    }
+  }
+
+  // capa personal: lineas "porque te gusto X" -> recomendada
+  const verCapa = $('capa').checked;
+  if (verCapa && !entrando) {
+    const fase = (ahora / 40) % 20;
+    ctx.setLineDash([4, 6]); ctx.lineDashOffset = -fase; ctx.lineWidth = 1.4;
+    for (const r of capa.recomendadas) {
+      const a = porId.get(r.porque), b = porId.get(r.id);
+      if (!a || !b) continue;
+      const [ax, ay] = aPantalla(a.x, a.y), [bx, by] = aPantalla(b.x, b.y);
+      const mx = (ax + bx) / 2 - (by - ay) * 0.18, my = (ay + by) / 2 + (bx - ax) * 0.18;
+      ctx.strokeStyle = 'rgba(255,201,60,.55)';
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // lineas de la seleccion a sus parecidas
+  if (seleccion) {
+    const [sx, sy] = aPantalla(seleccion.x, seleccion.y);
+    for (const s of parecidas) {
+      const q = porId.get(s.id); if (!q) continue;
+      const [qx, qy] = aPantalla(q.x, q.y);
+      ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.5 * s.sim})`; ctx.lineWidth = 0.8 + 1.6 * s.sim;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(qx, qy); ctx.stroke();
+    }
+  }
+
+  // puntos con brillo
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], [wx, wy, t] = pos[i];
+    const [x, y] = aPantalla(wx, wy);
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const apagado = !visible(i);
+    const destacado = seleccion && (seleccion === p || parecidas.some((s) => s.id === p.id));
+    let r = radio(p) * (destacado ? 1.7 : 1) * (0.4 + 0.6 * t);
+    const halo = r * (apagado ? 3 : 6.5);
+    ctx.globalAlpha = apagado ? 0.12 : (seleccion && !destacado ? 0.45 : 1);
+    ctx.drawImage(sprite(p.color), x - halo, y - halo, halo * 2, halo * 2);
+    ctx.fillStyle = apagado ? p.color : '#fff';
+    ctx.globalAlpha = apagado ? 0.25 : 0.9;
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * 0.55), 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+
+  // capa personal: aros dorados (tus calificadas) y pulso (recomendadas)
+  if (verCapa && !entrando) {
+    for (const [id, e] of capa.calificadas) {
+      const p = porId.get(id); if (!p) continue;
+      const [x, y] = aPantalla(p.x, p.y);
+      ctx.strokeStyle = `rgba(255,201,60,${0.35 + e * 0.12})`; ctx.lineWidth = 1 + e * 0.35;
+      ctx.beginPath(); ctx.arc(x, y, radio(p) + 3 + e * 0.8, 0, 6.2832); ctx.stroke();
+    }
+    capa.recomendadas.forEach((r, k) => {
+      const p = porId.get(r.id); if (!p) return;
+      const [x, y] = aPantalla(p.x, p.y);
+      const ph = ((ahora / 1400) + k * 0.13) % 1;
+      ctx.strokeStyle = `rgba(255,255,255,${0.75 * (1 - ph)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, radio(p) + 4 + ph * 18, 0, 6.2832); ctx.stroke();
+      if (k < 3 && cam.z > 1.7) etiqueta(x + 12, y - 10, `#${k + 1} ${p.t}`, '#ffc93c', 12, 700);
+    });
+  }
+
+  // seleccion
+  if (seleccion) {
+    const [x, y] = aPantalla(seleccion.x, seleccion.y);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, radio(seleccion) * 1.7 + 7, 0, 6.2832); ctx.stroke();
+    etiqueta(x + 14, y + 4, seleccion.t, '#fff', 14, 800);
+  }
+
+  // etiquetas de islas (se desvanecen al acercarse) y titulos con mucho zoom
+  if (verEtiquetas) {
+    const alfaIsla = Math.max(0, Math.min(1, (3.2 - cam.z) / 1.6)) * Math.min(1, Math.max(0, (ahora - t0 - DURACION * 0.6) / 600));
+    if (alfaIsla > 0) for (const g of G) {
+      const [x, y] = aPantalla(g.x, g.y);
+      if (g.n < 8 && cam.z < 1.5) continue;            // generos pequenos: solo de cerca
+      ctx.globalAlpha = alfaIsla;
+      etiqueta(x, y, g.nombre, '#fff', 13 + Math.min(6, g.n / 25), 800, true);
+    }
+    ctx.globalAlpha = 1;
+    if (cam.z > 3.2) {
+      let n = 0;
+      for (let i = 0; i < P.length && n < 140; i++) {
+        if (!visible(i)) continue;
+        const [x, y] = aPantalla(P[i].x, P[i].y);
+        if (x < 0 || y < 0 || x > W || y > H) continue;
+        etiqueta(x + 7, y + 3, P[i].t, 'rgba(230,232,245,.8)', 11, 500);
+        n++;
+      }
+    }
+  }
+}
+
+function etiqueta(x, y, texto, color, tam, peso, centrado) {
+  ctx.font = `${peso} ${tam}px system-ui, "Segoe UI", sans-serif`;
+  ctx.textAlign = centrado ? 'center' : 'left';
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(4,4,10,.85)';
+  ctx.strokeText(texto, x, y);
+  ctx.fillStyle = color; ctx.fillText(texto, x, y);
+}
+
+function bucle(ahora) {
+  if (vuelo) {
+    const t = Math.min(1, (ahora - vuelo.inicio) / vuelo.dur), e = 1 - Math.pow(1 - t, 3);
+    cam.x = vuelo.de.x + (vuelo.a.x - vuelo.de.x) * e;
+    cam.y = vuelo.de.y + (vuelo.a.y - vuelo.de.y) * e;
+    cam.z = vuelo.de.z * Math.pow(vuelo.a.z / vuelo.de.z, e);
+    if (t >= 1) vuelo = null;
+  }
+  dibujar(ahora);
+  requestAnimationFrame(bucle);
+}
+function volarA(x, y, z) { vuelo = { inicio: performance.now(), dur: 900, de: { ...cam }, a: { x, y, z: Math.max(0.6, Math.min(12, z)) } }; }
+
+// ===================== INTERACCION =====================
+function masCercano(sx, sy) {
+  let mejor = null, d2 = 14 * 14;
+  for (let i = 0; i < P.length; i++) {
+    if (resaltado && !resaltado.has(P[i].id)) continue;
+    const [x, y] = aPantalla(P[i].x, P[i].y);
+    const d = (x - sx) ** 2 + (y - sy) ** 2;
+    if (d < d2) { d2 = d; mejor = P[i]; }
+  }
+  return mejor;
+}
+let arrastre = null;
+cv.addEventListener('pointerdown', (e) => { arrastre = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false }; cv.setPointerCapture(e.pointerId); vuelo = null; });
+cv.addEventListener('pointermove', (e) => {
+  if (arrastre) {
+    const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) { arrastre.movido = true; cv.classList.add('arrastrando'); }
+    cam.x = arrastre.cx - dx / (escalaBase() * cam.z); cam.y = arrastre.cy - dy / (escalaBase() * cam.z);
+    $('tooltip').style.display = 'none';
+    return;
+  }
+  hover = masCercano(e.clientX, e.clientY);
+  cv.classList.toggle('sobre', !!hover);
+  const tt = $('tooltip');
+  if (hover) {
+    const mia = capa.calificadas.get(hover.id);
+    tt.innerHTML = `<strong>${escaparHtml(hover.t)}</strong><span>${hover.a} · ${escaparHtml(hover.genero)} · ${hover.v ? '★ ' + hover.r.toFixed(1) + ' (' + hover.v + ')' : 'sin votos'}${mia ? ' · tú: ' + '★'.repeat(mia) : ''}</span>`;
+    tt.style.display = 'block';
+    tt.style.left = Math.min(e.clientX + 16, W - 270) + 'px'; tt.style.top = (e.clientY + 14) + 'px';
+  } else tt.style.display = 'none';
+});
+cv.addEventListener('pointerup', (e) => {
+  cv.classList.remove('arrastrando');
+  if (arrastre && !arrastre.movido) { const p = masCercano(e.clientX, e.clientY); p ? seleccionar(p) : cerrarSeleccion(); }
+  arrastre = null;
+});
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault(); vuelo = null;
+  const [mx, my] = aMundo(e.clientX, e.clientY);
+  cam.z = Math.max(0.5, Math.min(14, cam.z * Math.exp(-e.deltaY * 0.0015)));
+  const [nx, ny] = aMundo(e.clientX, e.clientY);
+  cam.x += mx - nx; cam.y += my - ny;
+}, { passive: false });
+cv.addEventListener('dblclick', (e) => { const [x, y] = aMundo(e.clientX, e.clientY); volarA(x, y, cam.z * 2.2); });
+
+// ===================== SELECCION: FICHA + PARECIDAS =====================
+async function seleccionar(p, volar = true) {
+  seleccion = p;
+  if (volar) {
+    const z = Math.max(cam.z, 2.6);
+    const libre = W > 900 ? ((392 + (W - 332)) / 2 - W / 2) : 0;   // centro del hueco entre paneles
+    volarA(p.x - libre / (escalaBase() * z), p.y, z);
+  }
+  const ficha = $('ficha');
+  const mia = capa.calificadas.get(p.id) || 0;
+  ficha.style.display = 'block';
+  ficha.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="cerrarSeleccion()">✕</button>
+    ${posterHtml({ titulo: p.t, genero: p.genero, anio: p.a })}
+    <div class="cuerpo"><h2>${escaparHtml(p.t)}</h2>
+      <div class="meta">${p.a} · ID ${p.id} · ${p.v ? '★ ' + p.r.toFixed(2) + ' de ' + p.v + ' votos' : 'Nadie la calificó aún'}</div>
+      <div class="chips"><span style="border-color:${p.color}">${escaparHtml(p.genero)}</span>${mia ? `<span style="color:var(--oro)">Tu calificación: ${'★'.repeat(mia)}</span>` : ''}</div>
+      <div class="seccion"><h3>${mia ? 'Cambiar tu calificación' : 'Califícala'}</h3><div id="zonaEstrellas"></div></div>
+      <div class="seccion"><h3>${mia ? 'Ya la viste' : '¿Por qué te la recomendaría?'}</h3><div id="zonaExp" style="color:var(--suave)">${mia ? 'Al calificarla sale de tus recomendaciones y alimenta tu perfil.' : 'Calculando…'}</div></div>
+    </div>`;
+  $('zonaEstrellas').appendChild(widgetEstrellas(mia, (n) => calificar(p.id, n)));
+  const [sim, exp] = await Promise.all([API.get('similares', { id: p.id, n: 20 }), mia ? null : API.explicar(p.id, true)]);
+  if (seleccion !== p) return;
+  parecidas = sim.items;
+  if (exp) $('zonaExp').innerHTML = barrasExplicacion(exp.texto);
+  const lista = $('listaParecidas');
+  lista.innerHTML = parecidas.map((s) => `<li><button data-id="${s.id}"><span class="punto-g" style="background:${NEON[s.genero] || '#888'}"></span>
+    <span>${escaparHtml(s.titulo)}<span class="sim" style="width:${Math.round(s.sim * 100)}%;background:${NEON[s.genero] || '#888'}"></span></span><small>${s.anio}</small></button></li>`).join('');
+  lista.querySelectorAll('button').forEach((b) => {
+    const q = porId.get(+b.dataset.id);
+    b.onclick = () => seleccionar(q);
+    b.onmouseenter = () => { hover = q; };
+  });
+  $('parecidas').style.display = 'block';
+}
+function cerrarSeleccion() {
+  seleccion = null; parecidas = [];
+  $('ficha').style.display = 'none'; $('parecidas').style.display = 'none';
+}
+
+async function calificar(id, n) {
+  const r = await API.calificar(id, n);
+  toast(r.texto, 'Deshacer', deshacer);
+  await refrescarDatosPersonales();
+  if (seleccion) seleccionar(seleccion, false);
+}
+async function deshacer() {
+  const r = await API.deshacer();
+  toast(r.texto);
+  await refrescarDatosPersonales();
+  if (seleccion) seleccionar(seleccion, false);
+}
+
+// Votos y rating cambian al calificar: se actualizan sin mover el mapa
+async function refrescarDatosPersonales() {
+  const [pel, c] = await Promise.all([API.peliculas(), API.get('capa', { n: 12 })]);
+  for (const x of pel) { const p = porId.get(x.id); if (p) { p.v = x.votos; p.r = x.rating; } }
+  capa.calificadas = new Map(c.calificadas.map((x) => [x.id, x.e]));
+  capa.recomendadas = c.recomendadas;
+}
+
+// ===================== BARRA: ANALIZADOR LEXICO EN VIVO =====================
+const CLASE_TOKEN = { ENTERO: 'num', CADENA: 'cad', PUNTOS: 'sim', DESCONOCIDO: 'err',
+  ID: 'aux', GENERO: 'aux', ANIO: 'aux', TOP: 'aux', USUARIO: 'aux', ON: 'aux', OFF: 'aux' };
+let ultimoAnalisis = null, sugeridas = [], idxSug = -1, esperaTok;
+
+$('q').addEventListener('input', () => { clearTimeout(esperaTok); esperaTok = setTimeout(analizar, 90); });
+async function analizar() {
+  const linea = $('q').value;
+  if (!linea.trim()) { $('tokens').innerHTML = ''; $('estadoLexer').textContent = ''; $('sugerencias').innerHTML = ''; ultimoAnalisis = null; return; }
+  const a = await API.get('tokens', { linea });
+  if ($('q').value !== linea) return;
+  ultimoAnalisis = a;
+  const colError = a.error ? +((a.error.match(/columna (\d+)/) || [])[1] || 0) : 0;
+  $('tokens').innerHTML = a.esComando ? a.tokens.map((t) =>
+    `<span class="tok ${t.tipo === 'DESCONOCIDO' || (colError && t.columna === colError) ? 'err' : CLASE_TOKEN[t.tipo] || 'cmd'}"><b>${t.tipo}</b>${escaparHtml(t.lexema)}</span>`).join('') : '';
+  const est = $('estadoLexer');
+  if (a.esComando) {
+    est.className = a.valido ? 'ok' : 'error';
+    est.textContent = a.valido ? `✓ Comando válido (${a.comando}) · Enter para ejecutar` : '✕ ' + a.error;
+    $('sugerencias').innerHTML = '';
+  } else {
+    est.className = ''; est.textContent = '';
+    const t = linea.trim().toLowerCase();
+    sugeridas = P.filter((p) => p.t.toLowerCase().includes(t)).sort((x, y) => x.t.toLowerCase().indexOf(t) - y.t.toLowerCase().indexOf(t) || y.v - x.v).slice(0, 8);
+    idxSug = sugeridas.length ? 0 : -1;
+    pintarSugerencias();
+    if (!sugeridas.length) est.textContent = 'Sin coincidencias. También puedes escribir un comando (ayuda).';
+  }
+}
+function pintarSugerencias() {
+  $('sugerencias').innerHTML = sugeridas.map((p, i) => `<li><button class="${i === idxSug ? 'activa' : ''}" data-id="${p.id}"><span class="punto-g" style="background:${p.color}"></span>${escaparHtml(p.t)}<small>${p.a}</small></button></li>`).join('');
+  $('sugerencias').querySelectorAll('button').forEach((b) => b.onclick = () => elegirSugerencia(porId.get(+b.dataset.id)));
+}
+function elegirSugerencia(p) { $('sugerencias').innerHTML = ''; resaltado = null; actualizarCuenta(); seleccionar(p); }
+
+$('q').addEventListener('keydown', async (e) => {
+  if (e.key === 'ArrowDown' && sugeridas.length) { idxSug = (idxSug + 1) % sugeridas.length; pintarSugerencias(); e.preventDefault(); }
+  if (e.key === 'ArrowUp' && sugeridas.length) { idxSug = (idxSug - 1 + sugeridas.length) % sugeridas.length; pintarSugerencias(); e.preventDefault(); }
+  if (e.key === 'Escape') limpiar();
+  if (e.key !== 'Enter') return;
+  clearTimeout(esperaTok); await analizar();
+  const a = ultimoAnalisis;
+  if (!a) return;
+  if (!a.esComando) { if (sugeridas[idxSug]) elegirSugerencia(sugeridas[idxSug]); return; }
+  if (!a.valido) return;
+  ejecutarComando($('q').value, a.comando);
+});
+
+// Ejecuta el comando en el motor (lexer -> parser -> modulo) y pinta en el mapa
+// las peliculas que aparezcan en la respuesta.
+async function ejecutarComando(linea, tipo) {
+  const r = await API.comando(linea);
+  const salida = $('salida');
+  salida.style.display = 'block'; salida.textContent = r.texto;
+  if (['CALIFICAR', 'DESHACER', 'CAMBIAR_USUARIO'].includes(tipo)) {
+    await refrescarDatosPersonales();
+    if (tipo === 'CAMBIAR_USUARIO') { await llenarSelectorUsuarios($('selUsuario'), alCambiarUsuario); cerrarSeleccion(); }
+    return;
+  }
+  const ids = new Set();
+  for (const l of r.texto.split('\n')) {
+    if (l.startsWith('[DEV]')) continue;
+    for (const m of l.matchAll(/\bID:?\s*(\d+)|\[(\d+)\]/g)) { const id = +(m[1] || m[2]); if (porId.has(id)) ids.add(id); }
+  }
+  if (!ids.size) return;
+  if (ids.size > 1) cerrarSeleccion();
+  resaltado = ids;
+  actualizarCuenta();
+  if (ids.size === 1) { seleccionar(porId.get([...ids][0])); return; }
+  encuadrar([...ids].map((id) => porId.get(id)));
+}
+function encuadrar(lista) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of lista) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const z = 1.6 / Math.max(x1 - x0, y1 - y0, 0.15);
+  volarA((x0 + x1) / 2, (y0 + y1) / 2, Math.min(z, 6));
+}
+function limpiar() {
+  $('q').value = ''; $('tokens').innerHTML = ''; $('estadoLexer').textContent = ''; $('sugerencias').innerHTML = '';
+  $('salida').style.display = 'none'; resaltado = null; actualizarCuenta(); ultimoAnalisis = null;
+}
+$('limpiar').onclick = () => { limpiar(); volarA(0, -0.06, 0.84); };
+function actualizarCuenta() { $('cuenta').textContent = `${resaltado ? resaltado.size : P.length} / ${P.length} películas`; }
+
+// Generos: al hacer clic se escribe y ejecuta el comando (pasa por el lexer)
+$('btnGeneros').onclick = () => { const g = $('generos'); g.classList.toggle('abierto'); $('btnGeneros').setAttribute('aria-expanded', g.classList.contains('abierto')); };
+function pintarGeneros() {
+  $('generos').innerHTML = [...G].sort((a, b) => b.n - a.n).map((g) => `<button data-g="${g.nombre}"><span class="punto-g" style="background:${NEON[g.nombre] || '#888'}"></span>${g.nombre} <small style="color:var(--suave)">${g.n}</small></button>`).join('');
+  $('generos').querySelectorAll('button').forEach((b) => b.onclick = async () => {
+    $('q').value = `buscar genero "${b.dataset.g}"`;
+    await analizar();
+    ejecutarComando($('q').value, 'BUSCAR_GENERO');
+  });
+}
+
+// ===================== USUARIO Y TECLADO =====================
+// Al cambiar de usuario la camara vuela a 'su zona': lo que califico y lo que se le recomienda
+async function alCambiarUsuario() {
+  await refrescarDatosPersonales();
+  cerrarSeleccion();
+  const suyas = [...capa.calificadas.keys(), ...capa.recomendadas.map((r) => r.id)].map((id) => porId.get(id)).filter(Boolean);
+  $('capa').checked = true;
+  if (suyas.length) encuadrar(suyas); else volarA(0, -0.06, 0.84);
+}
+$('capa').onchange = () => {};
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+  else if (e.key.toLowerCase() === 'l') verEtiquetas = !verEtiquetas;
+  else if (e.key.toLowerCase() === 'p') $('capa').checked = !$('capa').checked;
+  else if (e.key === 'Escape') { cerrarSeleccion(); limpiar(); }
+});
+botonApagar($('apagar'));
+addEventListener('resize', redimensionar);
+
+// ===================== INICIO =====================
+(async () => {
+  redimensionar();
+  try {
+    const m = await API.get('mapa');
+    G = m.generos.map((g) => ({ ...g, n: 0 }));
+    P = m.puntos.map((p) => {
+      const genero = G[p.g].nombre;
+      G[p.g].n++;
+      const d = Math.hypot(p.x, p.y);
+      return { ...p, genero, color: NEON[genero] || '#9aa', ox: (Math.random() - 0.5) * 0.02, oy: (Math.random() - 0.5) * 0.02, retraso: d * 700 + Math.random() * 250 };
+    });
+    porId = new Map(P.map((p) => [p.id, p]));
+    console.log(m.dev);
+    pintarGeneros(); actualizarCuenta();
+    await llenarSelectorUsuarios($('selUsuario'), alCambiarUsuario);
+    await refrescarDatosPersonales();
+    $('cargando').style.opacity = '0';
+    setTimeout(() => $('cargando').remove(), 600);
+    t0 = performance.now();
+    requestAnimationFrame(bucle);
+  } catch (err) {
+    $('cargando').innerHTML = '<p>No hay conexión con el motor. Ejecuta <code>motor.exe --gui</code></p>';
+  }
+})();
+</script>
+</body>
+</html>

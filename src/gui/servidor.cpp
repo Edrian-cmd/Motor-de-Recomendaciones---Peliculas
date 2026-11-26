@@ -3,12 +3,16 @@
 #include "modulos.h"
 #include "persistencia.h"
 #include "interprete.h"
+#include "lexer.h"
+#include "parser.h"
+#include "mapa.h"
 #include <string>
 #include <sstream>
 #include <fstream>
 #include <iostream>
 #include <iomanip>
 #include <cstdlib>
+#include <vector>
 
 using namespace std;
 
@@ -307,8 +311,136 @@ static Respuesta json(const string& cuerpo) {
     return r;
 }
 
+// ================= MAPA DE PELICULAS =================
+
+// El mundo completo: puntos (con sus vecinos para dibujar la red) y las islas.
+static string apiMapa() {
+    mapaConstruir();
+    ostringstream o;
+    o << fixed << setprecision(4) << "{\"generos\":[";
+    for (int g = 0; g < mapaCantidadGeneros(); g++) {
+        double x, y;
+        mapaCentroGenero(g, x, y);
+        o << (g ? "," : "") << "{\"nombre\":" << cadenaJson(mapaNombreGenero(g)) << ",\"x\":" << x << ",\"y\":" << y << "}";
+    }
+    o << "],\"puntos\":[";
+    for (int i = 0; i < mapaCantidad(); i++) {
+        const PuntoMapa* m = mapaPunto(i);
+        const Pelicula* p = obtenerPelicula(m->id);
+        o << (i ? "," : "") << "{\"id\":" << m->id << ",\"x\":" << m->x << ",\"y\":" << m->y
+          << ",\"g\":" << m->genero << ",\"t\":" << cadenaJson(p->titulo) << ",\"a\":" << p->anio
+          << ",\"v\":" << p->numVotos << ",\"r\":" << setprecision(2) << p->ratingPromedio << setprecision(4) << ",\"nb\":[";
+        for (int k = 0; k < m->numVecinos; k++) o << (k ? "," : "") << m->vecinos[k];
+        o << "]}";
+    }
+    o << "],\"dev\":" << cadenaJson(mapaDiagnostico()) << "}";
+    return o.str();
+}
+
+static string apiSimilares(int id, int n) {
+    if (n <= 0 || n > 50) n = 20;
+    int ids[50];
+    double sims[50];
+    int k = mapaSimilares(id, n, ids, sims);
+    ostringstream o;
+    o << "{\"items\":[";
+    for (int i = 0; i < k; i++) {
+        const Pelicula* p = obtenerPelicula(ids[i]);
+        if (p == nullptr) continue;
+        string pel = peliculaJson(p);
+        pel.insert(pel.size() - 1, ",\"sim\":" + numeroJson(sims[i]));
+        o << (i ? "," : "") << pel;
+    }
+    o << "]}";
+    return o.str();
+}
+
+// Capa personal: lo que califico el usuario activo y sus recomendaciones,
+// cada una con la favorita del usuario (>= 4 estrellas) que mas se le parece,
+// para dibujar en el mapa la linea "te la recomiendo porque te gusto X".
+static string apiCapa(int n) {
+    int capacidad = 64;
+    Calificacion* propias = nullptr;
+    int h = 0;
+    while (true) {
+        propias = new Calificacion[capacidad];
+        h = calificacionesDelActivo(propias, capacidad);
+        if (h < capacidad) break;
+        delete[] propias;
+        capacidad *= 2;
+    }
+    ostringstream o;
+    o << "{\"usuario\":" << usuarioActivoJson() << ",\"calificadas\":[";
+    for (int i = 0; i < h; i++)
+        o << (i ? "," : "") << "{\"id\":" << propias[i].idPelicula << ",\"e\":" << propias[i].estrellas << "}";
+    o << "],\"recomendadas\":[";
+
+    string texto = recomendar(n, "");
+    istringstream lineas(texto);
+    string linea;
+    bool primero = true;
+    while (getline(lineas, linea)) {
+        size_t a = linea.find(". [");
+        size_t b = linea.find(']', a == string::npos ? 0 : a);
+        size_t c = linea.rfind("puntaje ");
+        if (a == string::npos || b == string::npos || c == string::npos || linea.find("[DEV]") != string::npos)
+            continue;
+        int id = atoi(linea.substr(a + 3, b - a - 3).c_str());
+        int porque = 0;
+        double mejor = -1;
+        for (int i = 0; i < h; i++) {
+            if (propias[i].estrellas < 4) continue;
+            double s = mapaSimilitud(id, propias[i].idPelicula);
+            if (s > mejor) { mejor = s; porque = propias[i].idPelicula; }
+        }
+        o << (primero ? "" : ",") << "{\"id\":" << id << ",\"puntaje\":" << linea.substr(c + 8)
+          << ",\"porque\":" << porque << ",\"sim\":" << numeroJson(mejor < 0 ? 0 : mejor) << "}";
+        primero = false;
+    }
+    delete[] propias;
+    o << "]}";
+    return o.str();
+}
+
+// Analizador lexico + sintactico en vivo para la barra del mapa: devuelve
+// los tokens (AFD del Int.5) y si la linea es un comando valido o no.
+static string apiTokens(const string& linea) {
+    Lexer lexer(linea);
+    vector<Token> tokens = lexer.tokenizar();
+    ostringstream o;
+    o << "{\"tokens\":[";
+    for (size_t i = 0; i < tokens.size(); i++) {
+        if (tokens[i].tipo == TipoToken::FIN) continue;
+        o << (i ? "," : "") << "{\"tipo\":" << cadenaJson(nombreToken(tokens[i].tipo))
+          << ",\"lexema\":" << cadenaJson(tokens[i].lexema) << ",\"columna\":" << tokens[i].columna << "}";
+    }
+    bool esComando = false;
+    if (!tokens.empty()) {
+        TipoToken t = tokens[0].tipo;
+        esComando = t == TipoToken::BUSCAR || t == TipoToken::CALIFICAR || t == TipoToken::RECOMENDAR ||
+                    t == TipoToken::EXPLICAR || t == TipoToken::DESHACER || t == TipoToken::HISTORIAL ||
+                    t == TipoToken::DESCUBRIR || t == TipoToken::SIGUIENTE || t == TipoToken::AFINIDAD ||
+                    t == TipoToken::DEV || t == TipoToken::AYUDA || t == TipoToken::SALIR ||
+                    t == TipoToken::USUARIO || t == TipoToken::ESTADISTICAS || t == TipoToken::COMPARAR;
+    }
+    Parser parser(tokens);
+    Comando* cmd = parser.parsear();
+    bool valido = cmd != nullptr;
+    string comando = valido ? nombreComando(cmd->tipo) : "";
+    delete cmd;
+    o << "],\"esComando\":" << (esComando ? "true" : "false")
+      << ",\"valido\":" << (valido ? "true" : "false")
+      << ",\"comando\":" << cadenaJson(comando)
+      << ",\"error\":" << cadenaJson(valido ? "" : parser.mensajeError()) << "}";
+    return o.str();
+}
+
 static Respuesta despacharApi(const string& ruta, const string& q) {
     if (ruta == "/api/estado")       return json(apiEstado());
+    if (ruta == "/api/mapa")         return json(apiMapa());
+    if (ruta == "/api/similares")    return json(apiSimilares(parametroEntero(q, "id", 0), parametroEntero(q, "n", 20)));
+    if (ruta == "/api/capa")         return json(apiCapa(parametroEntero(q, "n", 12)));
+    if (ruta == "/api/tokens")       return json(apiTokens(parametro(q, "linea")));
     if (ruta == "/api/peliculas")    return json(apiPeliculas());
     if (ruta == "/api/usuarios")     return json(apiUsuarios());
     if (ruta == "/api/historial")    return json(apiHistorial());

@@ -39,6 +39,13 @@
   .v-desc .carta { width: 92px; aspect-ratio: 2/3; border-radius: 10px; background: linear-gradient(140deg, #7b5cd6, #1d1530);
     box-shadow: 0 14px 30px rgba(0,0,0,.5); transform: rotate(-6deg); position: relative; }
   .v-desc .carta::after { content: ""; position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(140deg, #e05a8d, #2a1022); transform: rotate(12deg) translate(14px, 4px); z-index: -1; }
+  a.destacada { display: grid; grid-template-columns: 1.3fr 1fr; margin-bottom: 20px; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--borde); border-radius: 18px; overflow: hidden; transition: transform .15s, border-color .15s; }
+  a.destacada:hover, a.destacada:focus-visible { transform: translateY(-3px); border-color: var(--acento); outline: none; }
+  .v-mapa { min-height: 230px; background: #04040a; position: relative; overflow: hidden; }
+  .v-mapa i { position: absolute; border-radius: 50%; filter: blur(14px); opacity: .85; }
+  .v-mapa b { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; }
+  .nuevo { display: inline-block; background: var(--acento); color: #111; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; letter-spacing: .05em; }
+  @media (max-width: 760px) { a.destacada { grid-template-columns: 1fr; } }
   footer { margin-top: 40px; color: var(--suave); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
   footer button { background: transparent; color: var(--suave); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   footer button:hover { color: #fff; border-color: #e5484d; }
@@ -47,9 +54,24 @@
 <body>
 <main>
   <h1>Motor de Recomendaciones de Películas</h1>
-  <p class="sub">Grupo 5 · Estructuras de Datos. Las tres interfaces usan el mismo motor en C++ (Hash, AVL, listas, pila, cola, Max-Heap y grafo). Pruébalas y elige la que mejor funcione para la presentación.</p>
+  <p class="sub">Grupo 5 · Estructuras de Datos. Las cuatro interfaces usan el mismo motor en C++ (Hash, AVL, listas, pila, cola, Max-Heap y grafo). Pruébalas y elige la que mejor funcione para la presentación.</p>
 
   <div class="estado" id="estado"><span class="chip">Conectando con el motor…</span></div>
+
+  <a class="destacada" href="mapa.html">
+    <div class="v-mapa" aria-hidden="true">
+      <i style="left:18%;top:20%;width:90px;height:70px;background:#5b8cff"></i><i style="left:48%;top:12%;width:80px;height:60px;background:#ffd23f"></i>
+      <i style="left:30%;top:52%;width:110px;height:80px;background:#ff6b4a"></i><i style="left:62%;top:42%;width:100px;height:80px;background:#c77dff"></i>
+      <i style="left:70%;top:72%;width:70px;height:55px;background:#2ee6b6"></i><i style="left:8%;top:72%;width:50px;height:40px;background:#6ee35a"></i>
+      <b style="left:25%;top:30%"></b><b style="left:55%;top:20%"></b><b style="left:38%;top:62%"></b><b style="left:68%;top:52%"></b><b style="left:76%;top:80%"></b><b style="left:44%;top:40%"></b>
+    </div>
+    <div class="cuerpo">
+      <span class="nuevo">NUEVO</span>
+      <h2>Mapa de películas</h2>
+      <p>Un mundo donde cada punto es una película y las parecidas quedan cerca. Busca un título o escribe un comando (pasa por el analizador léxico) y el mapa vuela hasta él. Tus calificaciones y recomendaciones brillan encima.</p>
+      <div class="tags"><span>Impacto visual</span><span>Grafo + Max-Heap</span><span>Lexer en vivo</span></div>
+    </div>
+  </a>
 
   <div class="grid">
     <a class="opcion" href="cine.html">
