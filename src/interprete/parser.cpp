@@ -134,11 +134,11 @@ Comando* Parser::parsearBuscar() {
 
 Comando* Parser::parsearCalificar() {
     int id, calificacion;
-    // --- TAREA 1: LA VERIFICACIÓN DE GRAMÁTICA (El guardia de seguridad) ---
+    // --- TAREA 1: LA VERIFICACION DE GRAMATICA (El guardia de seguridad) ---
     if (!esperar(TipoToken::ID, "'id'")) return nullptr;
     if (!leerEntero(id)) return nullptr;
     if (!leerEntero(calificacion)) return nullptr;
-    // --- TAREA 2: EL ENCAPSULAMIENTO DE INTENCIÓN (El cajero) ---
+    // --- TAREA 2: EL ENCAPSULAMIENTO DE INTENCION (El cajero) ---
     Comando* c = nuevo(TipoComando::CALIFICAR);
     c->id = id;
     c->calificacion = calificacion;
@@ -194,8 +194,16 @@ Comando* Parser::parsearUsuario() {
     return c;
 }
 
-// comparar = "comparar" ( "id" ENTERO | "anio" ENTERO [ ".." ENTERO ] )
+// comparar = "comparar" ( "id" ENTERO | "anio" ENTERO [ ".." ENTERO ] | "genero" CADENA )
 Comando* Parser::parsearComparar() {
+    if (actual().tipo == TipoToken::GENERO) {
+        pos++;
+        string genero;
+        if (!leerCadena(genero)) return nullptr;
+        Comando* c = nuevo(TipoComando::COMPARAR_GENERO);
+        c->genero = genero;
+        return c;
+    }
     if (actual().tipo == TipoToken::ID) {
         pos++;
         int id;
@@ -218,7 +226,7 @@ Comando* Parser::parsearComparar() {
         c->anioHasta = hasta;
         return c;
     }
-    fallar("'id' o 'anio'");
+    fallar("'id', 'anio' o 'genero'");
     return nullptr;
 }
 

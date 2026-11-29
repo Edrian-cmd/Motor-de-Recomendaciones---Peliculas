@@ -36,9 +36,6 @@ int mapaCantidadGeneros();
 std::string mapaNombreGenero(int g);
 void mapaCentroGenero(int g, double& x, double& y);   // donde va su etiqueta
 
-// Las n peliculas mas parecidas a idPelicula (Max-Heap sobre su fila de la
-// matriz). Llena ids y similitudes y devuelve cuantas encontro.
-int mapaSimilares(int idPelicula, int n, int* ids, double* similitudes);
 double mapaSimilitud(int idA, int idB);        // 0..1, 0 si alguna no existe
 std::string mapaDiagnostico();                 // para el modo dev
 

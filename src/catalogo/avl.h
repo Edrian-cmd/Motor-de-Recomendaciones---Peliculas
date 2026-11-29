@@ -29,6 +29,7 @@ private:
     void destruirNodo(NodoAVL* nodo);
     bool contieneIdNodo(NodoAVL* nodo, int id);
     int contarPorAnioNodo(NodoAVL* nodo, int desde, int hasta);
+    int contarPorGeneroNodo(NodoAVL* nodo, const std::string& genero);
 
 public:
     ArbolAVL();
@@ -42,6 +43,7 @@ public:
     // Para el comando "comparar" (solo cuentan, no arman texto):
     bool contieneId(int id);                   // O(n): el arbol esta ordenado por anio, no por id
     int contarPorAnio(int desde, int hasta);   // O(log n + k) con poda
+    int contarPorGenero(const std::string& genero);   // O(n): ordenado por anio, no puede podar
 
     int obtenerAlturaRaiz() const;
     int obtenerRotacionesTotales() const;

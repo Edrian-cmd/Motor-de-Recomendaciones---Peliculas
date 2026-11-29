@@ -2,11 +2,13 @@
 #include "modelo.h"
 #include "avl.h"
 #include "hash.h"
+#include "indice_genero.h"
 #include <fstream>
 #include <sstream>
 #include <iostream>
 #include <chrono>
 #include <iomanip>
+#include <cctype>
 
 using namespace std;
 
@@ -52,6 +54,7 @@ struct ArregloCatalogo {
 static TablaHash miCatalogoHash;
 static ArbolAVL miCatalogoAVL;
 static ArregloCatalogo miCatalogoLineal;
+static IndiceGenero miIndiceGenero;      // indice secundario genero -> peliculas (buscar genero)
 
 static string limpiarRetornoCarro(const string& texto) {
     if (!texto.empty() && texto.back() == '\r') {
@@ -70,6 +73,7 @@ bool cargarCatalogo(const string& ruta) {
     miCatalogoLineal.limpiar();
     miCatalogoHash.limpiar();
     miCatalogoAVL.limpiar();
+    miIndiceGenero.limpiar();
 
     string linea;
     while (getline(archivo, linea)) {
@@ -96,6 +100,7 @@ bool cargarCatalogo(const string& ruta) {
             if (insertada != nullptr) {
                 miCatalogoLineal.agregar(insertada);
                 miCatalogoAVL.insertar(id, titulo, genero, anio);
+                miIndiceGenero.insertar(insertada);
             }
         } catch (...) {
             // Ignora la primera linea de encabezados (ID,Titulo,Genero,Anio)
@@ -122,17 +127,20 @@ string buscarPorId(int id) {
     return respuesta;
 }
 
+// Usa el indice por genero: O(g + k) en vez del recorrido completo del AVL, O(n).
+// El resultado (texto y orden por anio) es el mismo que daba el AVL.
 string buscarPorGenero(const string& genero) {
     auto inicio = chrono::high_resolution_clock::now();
-    string respuesta = miCatalogoAVL.buscarPorGenero(genero);
+    string respuesta = miIndiceGenero.buscar(genero);
     auto fin = chrono::high_resolution_clock::now();
 
     if (modoDevActivo()) {
         double ms = chrono::duration<double, milli>(fin - inicio).count();
         ostringstream dev;
-        dev << "\n[DEV] ArbolAVL (In-Order) | Altura: " << miCatalogoAVL.obtenerAlturaRaiz()
-            << " | Rotaciones carga: " << miCatalogoAVL.obtenerRotacionesTotales()
-            << " | Nodos visitados: " << miCatalogoAVL.obtenerNodosVisitados()
+        dev << "\n[DEV] Indice por genero | Generos revisados: " << miIndiceGenero.generosRevisadosUltima()
+            << " de " << miIndiceGenero.totalGeneros()
+            << " | Peliculas recorridas: " << miIndiceGenero.peliculasRecorridasUltima()
+            << " (el AVL recorreria los " << totalPeliculas() << " nodos)"
             << " | Tiempo: " << fixed << setprecision(4) << ms << " ms";
         respuesta += dev.str();
     }
@@ -272,6 +280,55 @@ string compararPorAnio(int desde, int hasta) {
       << " us | " << miCatalogoAVL.obtenerNodosVisitados() << " nodos visitados (altura "
       << miCatalogoAVL.obtenerAlturaRaiz() << ")\n";
     o << "  (promedio de " << REPETICIONES << " repeticiones)";
+    return o.str();
+}
+
+// Conteo secuencial por genero (sin mayusculas): siempre revisa las n peliculas, O(n)
+static bool mismoGeneroLineal(const string& a, const string& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); i++)
+        if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) return false;
+    return true;
+}
+static int generoLineal(const string& genero, int& pasos) {
+    pasos = 0;
+    int total = 0;
+    for (int i = 0; i < miCatalogoLineal.cantidad; i++) {
+        pasos++;
+        if (mismoGeneroLineal(miCatalogoLineal.datos[i]->genero, genero)) total++;
+    }
+    return total;
+}
+
+// comparar genero "X": arreglo O(n) vs AVL O(n) vs indice por genero O(g + k)
+string compararPorGenero(const string& genero) {
+    const int REP = REPETICIONES / 10;   // el AVL y el arreglo visitan las n peliculas: menos vueltas
+    volatile int sumidero = 0;
+    int pasosLineal = 0;
+    int encontradas = 0;
+
+    chrono::steady_clock::time_point t0 = chrono::steady_clock::now();
+    for (int r = 0; r < REP; r++) sumidero += generoLineal(genero, pasosLineal);
+    chrono::steady_clock::time_point t1 = chrono::steady_clock::now();
+    for (int r = 0; r < REP; r++) sumidero += miCatalogoAVL.contarPorGenero(genero);
+    chrono::steady_clock::time_point t2 = chrono::steady_clock::now();
+    for (int r = 0; r < REP; r++) sumidero += (encontradas = miIndiceGenero.contar(genero));
+    chrono::steady_clock::time_point t3 = chrono::steady_clock::now();
+    (void)sumidero;
+
+    double us = 1.0 / REP;
+    ostringstream o;
+    o << fixed << setprecision(3);
+    o << "=== Comparar busqueda por genero \"" << genero << "\" (" << encontradas
+      << " peliculas), " << totalPeliculas() << " en total ===\n";
+    o << "  Lineal (arreglo)   O(n)     : " << setw(8) << chrono::duration<double, micro>(t1 - t0).count() * us
+      << " us | " << pasosLineal << " peliculas revisadas\n";
+    o << "  AVL (por anio)     O(n)     : " << setw(8) << chrono::duration<double, micro>(t2 - t1).count() * us
+      << " us | " << miCatalogoAVL.obtenerNodosVisitados() << " nodos visitados\n";
+    o << "  Indice por genero  O(g + k) : " << setw(8) << chrono::duration<double, micro>(t3 - t2).count() * us
+      << " us | " << miIndiceGenero.generosRevisadosUltima() << " generos + "
+      << miIndiceGenero.peliculasRecorridasUltima() << " peliculas\n";
+    o << "  (promedio de " << REP << " repeticiones)";
     return o.str();
 }
 

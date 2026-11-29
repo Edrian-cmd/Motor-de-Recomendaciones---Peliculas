@@ -106,6 +106,50 @@ Aquí **no se agregó lógica nueva al motor**. Todo lo de esta parte es present
 
 ---
 
+### 28-nov: índice por género (lógica nueva)
+
+- **Catálogo (Aaron):**
+  - `src/catalogo/indice_genero.h/.cpp` es un índice secundario: una lista enlazada de géneros, y cada género con su lista enlazada de `Pelicula*` ordenada por año. Los punteros apuntan a la Tabla Hash, así que no se copian datos.
+  - `buscar genero` pasa de recorrer todo el AVL, O(n) = 702 nodos, a O(g + k): por ejemplo, Western revisa 3 géneros y 4 películas.
+  - El texto y el orden del resultado son idénticos a los de antes; se verificó con los 13 géneros.
+  - `ArbolAVL::contarPorGenero` existe solo para medir en `comparar`.
+- **Contrato (Edrian):** se agregó `std::string compararPorGenero(const std::string& genero)` en `modulos.h`. No cambió ninguna firma existente.
+- **Intérprete (Edrian):** comando `comparar genero "X"`, que mide arreglo O(n) vs AVL O(n) vs índice O(g + k). Se actualizaron el parser, el AST, la gramática y la ayuda.
+- **Mapa (presentación):**
+  - Tabla de resultados del catálogo para los comandos que devuelven varias películas.
+  - Barras para `comparar`.
+  - Tarjeta de Descubre para `siguiente`.
+
+---
+
+### 28-nov: la cola de descubrir se puede ver (Imanol)
+
+- `descubrir()` (`src/perfiles/Gestor_Perfil.cpp`) sigue cargando la misma cola con `topN(10)`. Ahora además la lista en orden, del frente al final.
+- `siguiente()` agrega "Quedan N en la cola.".
+- No cambió la estructura: es la misma cola enlazada, y recorrerla para mostrarla es O(k).
+
+### 28-nov: se queda la versión 1
+
+- Se quitó la v2 del mapa: las líneas plateadas de "parecidas" y su lista.
+- `src/mapa/` se mantiene porque calcula la posición de cada punto y la favorita de origen de la línea punteada.
+- El endpoint `/api/similares` queda sin uso desde la web.
+- `docs/Guia_Mapas_v1_v2.pdf` quedó desactualizada: describe las dos versiones y los clics que ejecutaban comandos.
+
+### 28-nov: orden final antes de entregar
+
+- **Servidor (`src/gui/servidor.cpp`):**
+  - Se quitaron 13 rutas que solo usaban las interfaces eliminadas.
+  - Quedan las del mapa; toda acción entra por `/api/comando`.
+  - Antes de un `explicar` desde el mapa se arma el ranking completo, así se puede explicar cualquier película. Antes fallaba si no estaba en el último top.
+- **Mapa (`src/mapa/`):** se quitó `mapaSimilares`, que ya no tenía usuarios.
+- **Intérprete:** comentarios sin tildes (regla 8 de CLAUDE.md).
+- **Web:**
+  - El CSS y el JS se separaron en `web/css/` y `web/js/`.
+  - Se quitaron de `comun.js` las funciones de las interfaces eliminadas.
+- **`compilar.bat`:** avisa con instrucciones si no encuentra g++.
+
+---
+
 ## 3. Lo que es solo presentación (no cambia lógica)
 
 `web/*.html`, `comun.js` y `comun.css`:

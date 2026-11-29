@@ -178,56 +178,6 @@ static string apiUsuarios() {
     return o.str();
 }
 
-static string apiHistorial() {
-    int capacidad = 64;
-    Calificacion* buf = nullptr;
-    int n = 0;
-    while (true) {
-        buf = new Calificacion[capacidad];
-        n = calificacionesDelActivo(buf, capacidad);
-        if (n < capacidad) break;
-        delete[] buf;
-        capacidad *= 2;
-    }
-    ostringstream o;
-    o << "[";
-    bool primero = true;
-    for (int i = 0; i < n; i++) {
-        const Pelicula* p = obtenerPelicula(buf[i].idPelicula);
-        if (p == nullptr) continue;
-        o << (primero ? "" : ",") << peliculaJson(p);
-        primero = false;
-    }
-    o << "]";
-    delete[] buf;
-    return o.str();
-}
-
-// recomendar() devuelve texto; de cada linea "  1. [49] Alien (1979) - Sci-Fi - puntaje 82.5"
-// se extraen el id y el puntaje para que la interfaz pueda dibujar tarjetas.
-static string apiRecomendar(int n, const string& genero) {
-    string texto = recomendar(n, genero);
-    ostringstream items;
-    istringstream lineas(texto);
-    string linea;
-    bool primero = true;
-    while (getline(lineas, linea)) {
-        size_t a = linea.find(". [");
-        size_t b = linea.find(']', a == string::npos ? 0 : a);
-        size_t c = linea.rfind("puntaje ");
-        if (a == string::npos || b == string::npos || c == string::npos || linea.find("[DEV]") != string::npos)
-            continue;
-        int id = atoi(linea.substr(a + 3, b - a - 3).c_str());
-        const Pelicula* p = obtenerPelicula(id);
-        if (p == nullptr) continue;
-        string pel = peliculaJson(p);
-        pel.insert(pel.size() - 1, ",\"puntaje\":" + linea.substr(c + 8));
-        items << (primero ? "" : ",") << pel;
-        primero = false;
-    }
-    return "{\"texto\":" + cadenaJson(texto) + ",\"items\":[" + items.str() + "]}";
-}
-
 // Ejecuta f con el modo desarrollador encendido y lo deja como estaba.
 static void forzarDev(bool encender) {
     bool salir;
@@ -275,26 +225,6 @@ static string apiVecinos() {
     return o.str();
 }
 
-// Diagnostico de cada estructura con el modo dev forzado (para el panel).
-static string apiDiagnostico() {
-    bool estaba = modoDevActivo();
-    if (!estaba) forzarDev(true);
-    int primero = -1;
-    const Pelicula* p0 = peliculaPorIndice(0);
-    if (p0 != nullptr) primero = p0->id;
-    int otro = usuarioActivo() == 1 ? 2 : 1;
-    string hash = buscarPorId(primero);
-    string avl = buscarPorAnio(2000, 2000);
-    string heap = recomendar(5, "");
-    string grafo = afinidad(otro);
-    string perfil = verHistorial();
-    string stats = estadisticas();
-    if (!estaba) forzarDev(false);
-    return "{\"hash\":" + cadenaJson(hash) + ",\"avl\":" + cadenaJson(avl) +
-           ",\"heap\":" + cadenaJson(heap) + ",\"grafo\":" + cadenaJson(grafo) +
-           ",\"perfil\":" + cadenaJson(perfil) + ",\"estadisticas\":" + cadenaJson(stats) + "}";
-}
-
 // ================= ENRUTADOR =================
 
 struct Respuesta {
@@ -334,24 +264,6 @@ static string apiMapa() {
         o << "]}";
     }
     o << "],\"dev\":" << cadenaJson(mapaDiagnostico()) << "}";
-    return o.str();
-}
-
-static string apiSimilares(int id, int n) {
-    if (n <= 0 || n > 50) n = 20;
-    int ids[50];
-    double sims[50];
-    int k = mapaSimilares(id, n, ids, sims);
-    ostringstream o;
-    o << "{\"items\":[";
-    for (int i = 0; i < k; i++) {
-        const Pelicula* p = obtenerPelicula(ids[i]);
-        if (p == nullptr) continue;
-        string pel = peliculaJson(p);
-        pel.insert(pel.size() - 1, ",\"sim\":" + numeroJson(sims[i]));
-        o << (i ? "," : "") << pel;
-    }
-    o << "]}";
     return o.str();
 }
 
@@ -436,19 +348,17 @@ static string apiTokens(const string& linea) {
     return o.str();
 }
 
+// Rutas que usa el mapa. Toda ACCION (calificar, deshacer, usuario, buscar...)
+// llega por /api/comando: pasa por el mismo lexer y parser que la consola.
+// Las demas rutas solo LEEN datos para dibujar (no cambian nada).
 static Respuesta despacharApi(const string& ruta, const string& q) {
     if (ruta == "/api/estado")       return json(apiEstado());
     if (ruta == "/api/mapa")         return json(apiMapa());
-    if (ruta == "/api/similares")    return json(apiSimilares(parametroEntero(q, "id", 0), parametroEntero(q, "n", 20)));
     if (ruta == "/api/capa")         return json(apiCapa(parametroEntero(q, "n", 12), parametro(q, "genero")));
     if (ruta == "/api/tokens")       return json(apiTokens(parametro(q, "linea")));
     if (ruta == "/api/peliculas")    return json(apiPeliculas());
     if (ruta == "/api/usuarios")     return json(apiUsuarios());
-    if (ruta == "/api/historial")    return json(apiHistorial());
     if (ruta == "/api/vecinos")      return json(apiVecinos());
-    if (ruta == "/api/diagnostico")  return json(apiDiagnostico());
-    if (ruta == "/api/recomendar")
-        return json(apiRecomendar(parametroEntero(q, "n", 10), parametro(q, "genero")));
     if (ruta == "/api/explicar") {
         // explicar() trabaja sobre la ultima lista de recomendar(); con
         // completo=1 se arma antes el ranking de todo el catalogo para poder
@@ -456,40 +366,17 @@ static Respuesta despacharApi(const string& ruta, const string& q) {
         if (parametro(q, "completo") == "1") recomendar(totalPeliculas(), "");
         return json(textoJson(explicar(parametroEntero(q, "id", 0))));
     }
-    if (ruta == "/api/afinidad")     return json(textoJson(afinidad(parametroEntero(q, "usuario", 0))));
-    if (ruta == "/api/estadisticas") return json(textoJson(estadisticas()));
-    if (ruta == "/api/comparar") {
-        if (!parametro(q, "id").empty()) return json(textoJson(compararPorId(parametroEntero(q, "id", 0))));
-        return json(textoJson(compararPorAnio(parametroEntero(q, "desde", 1990), parametroEntero(q, "hasta", 1999))));
-    }
-    if (ruta == "/api/buscar") {
-        string tipo = parametro(q, "tipo");
-        if (tipo == "id")     return json(textoJson(buscarPorId(parametroEntero(q, "id", 0))));
-        if (tipo == "genero") return json(textoJson(buscarPorGenero(parametro(q, "genero"))));
-        return json(textoJson(buscarPorAnio(parametroEntero(q, "desde", 2000), parametroEntero(q, "hasta", 2000))));
-    }
-    // ---- acciones que cambian datos: se guardan en disco al momento ----
-    if (ruta == "/api/calificar") {
-        string t = calificar(parametroEntero(q, "id", 0), parametroEntero(q, "estrellas", 0));
-        guardarDatos();
-        return json(textoJson(t));
-    }
-    if (ruta == "/api/deshacer") { string t = deshacer(); guardarDatos(); return json(textoJson(t)); }
-    if (ruta == "/api/usuario")  { string t = cambiarUsuario(parametroEntero(q, "id", 0)); guardarDatos(); return json(textoJson(t)); }
-    if (ruta == "/api/descubrir") return json(textoJson(descubrir()));
-    if (ruta == "/api/siguiente") {
-        string t = siguiente();
-        size_t a = t.find("[ID ");
-        string pel = "null";
-        if (a != string::npos) {
-            const Pelicula* p = obtenerPelicula(atoi(t.substr(a + 4).c_str()));
-            if (p != nullptr) pel = peliculaJson(p);
-        }
-        return json("{\"texto\":" + cadenaJson(t) + ",\"pelicula\":" + pel + "}");
-    }
     if (ruta == "/api/comando") {
+        string linea = parametro(q, "linea");
+        // explicar() trabaja sobre la ultima lista de recomendar(). En el mapa se
+        // puede explicar cualquier pelicula (la ficha lo sugiere), asi que antes se
+        // arma el ranking de todo el catalogo, igual que en /api/explicar.
+        Lexer lexer(linea);
+        vector<Token> tokens = lexer.tokenizar();
+        if (!tokens.empty() && tokens[0].tipo == TipoToken::EXPLICAR)
+            recomendar(totalPeliculas(), "");
         bool salir = false;
-        string t = interpreteGui.procesarLinea(parametro(q, "linea"), salir);
+        string t = interpreteGui.procesarLinea(linea, salir);
         guardarDatos();
         if (salir) t = "Para cerrar el motor usa el boton Apagar o cierra la ventana negra.";
         return json("{\"texto\":" + cadenaJson(t) + ",\"usuario\":" + usuarioActivoJson() +

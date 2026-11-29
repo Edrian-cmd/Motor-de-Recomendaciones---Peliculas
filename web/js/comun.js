@@ -1,5 +1,6 @@
-// Utilidades compartidas por todas las interfaces.
+// Utilidades compartidas por la portada (index.html) y el mapa (mapa.html).
 // Todas las llamadas van al motor C++ (motor.exe --gui) en este mismo origen.
+// Aqui NO hay logica de estructuras de datos: solo se piden datos y se dibujan.
 
 const API = {
   async get(ruta, params = {}) {
@@ -11,24 +12,13 @@ const API = {
   estado: () => API.get('estado'),
   peliculas: () => API.get('peliculas'),
   usuarios: () => API.get('usuarios'),
-  historial: () => API.get('historial'),
-  recomendar: (n, genero = '') => API.get('recomendar', { n, genero }),
-  explicar: (id, completo = false) => API.get('explicar', completo ? { id, completo: 1 } : { id }),
-  calificar: (id, estrellas) => API.get('calificar', { id, estrellas }),
-  deshacer: () => API.get('deshacer'),
-  usuario: (id) => API.get('usuario', { id }),
-  afinidad: (usuario) => API.get('afinidad', { usuario }),
   vecinos: () => API.get('vecinos'),
-  descubrir: () => API.get('descubrir'),
-  siguiente: () => API.get('siguiente'),
-  estadisticas: () => API.get('estadisticas'),
-  comparar: (params) => API.get('comparar', params),
-  diagnostico: () => API.get('diagnostico'),
-  comando: (linea) => API.get('comando', { linea }),
+  explicar: (id, completo = false) => API.get('explicar', completo ? { id, completo: 1 } : { id }),
+  comando: (linea) => API.get('comando', { linea }),   // lexer -> parser -> modulo (igual que la consola)
   apagar: () => API.get('apagar'),
 };
 
-// Colores por genero (los mismos en todas las interfaces)
+// Colores por genero para los "posters" de la ficha
 const COLOR_GENERO = {
   'Accion': '#e4572e', 'Sci-Fi': '#4c7cf3', 'Drama': '#9b6b9e', 'Comedia': '#e8a317',
   'Animacion': '#1fa58c', 'Terror': '#a3243b', 'Thriller': '#3d5a80', 'Romance': '#e05a8d',
@@ -67,35 +57,14 @@ function posterHtml(p, clase = '') {
   </div>`;
 }
 
-// Estrellas de solo lectura (rating promedio con medias estrellas)
+// Estrellas de solo lectura: 4 -> "★★★★☆"
 function estrellasTexto(valor) {
   const llenas = Math.round(valor);
   return '★'.repeat(llenas) + '☆'.repeat(5 - llenas);
 }
 
-// Widget de 5 estrellas clicables. onElegir(n) recibe 1..5.
-function widgetEstrellas(actual, onElegir) {
-  const cont = document.createElement('div');
-  cont.className = 'estrellas-input';
-  cont.setAttribute('role', 'radiogroup');
-  cont.setAttribute('aria-label', 'Calificar');
-  for (let i = 1; i <= 5; i++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = '★';
-    b.title = i + (i === 1 ? ' estrella' : ' estrellas');
-    b.setAttribute('aria-label', b.title);
-    b.className = i <= actual ? 'on' : '';
-    b.addEventListener('mouseenter', () => cont.querySelectorAll('button').forEach((x, k) => x.classList.toggle('hover', k < i)));
-    b.addEventListener('click', () => onElegir(i));
-    cont.appendChild(b);
-  }
-  cont.addEventListener('mouseleave', () => cont.querySelectorAll('button').forEach((x) => x.classList.remove('hover')));
-  return cont;
-}
-
-// Toast con accion opcional (por ejemplo "Deshacer")
-function toast(mensaje, accion, alHacerClick) {
+// Mensaje corto abajo de la pantalla
+function toast(mensaje) {
   let zona = document.getElementById('zona-toast');
   if (!zona) {
     zona = document.createElement('div');
@@ -106,26 +75,19 @@ function toast(mensaje, accion, alHacerClick) {
   const t = document.createElement('div');
   t.className = 'toast';
   t.innerHTML = `<span>${escaparHtml(mensaje)}</span>`;
-  if (accion) {
-    const b = document.createElement('button');
-    b.textContent = accion;
-    b.onclick = () => { alHacerClick(); t.remove(); };
-    t.appendChild(b);
-  }
   zona.appendChild(t);
   setTimeout(() => t.classList.add('fuera'), 4200);
   setTimeout(() => t.remove(), 4700);
 }
 
-// Extrae los 4 componentes del texto de explicar() para dibujar barras.
+// "explicar id N" (Piero) devuelve texto; aqui se leen sus 4 componentes para dibujar barras.
 function parsearExplicacion(texto) {
   const comp = [];
   const re = /Componente (\w+)\s*:.*?=\s*([\d.]+) pts/g;
   let m;
   while ((m = re.exec(texto))) comp.push({ nombre: m[1], pts: parseFloat(m[2]) });
   const total = (texto.match(/Puntaje total\s*:\s*([\d.]+)/) || [])[1];
-  const afin = (texto.match(/afinidad ([+-][\d.]+)/) || [])[1];
-  return { componentes: comp, total: total ? parseFloat(total) : null, afinidad: afin };
+  return { componentes: comp, total: total ? parseFloat(total) : null };
 }
 
 const PESOS = { genero: 45, calidad: 20, popularidad: 10, colaborativo: 25 };
@@ -143,18 +105,6 @@ function barrasExplicacion(texto) {
       </div>`).join('')}
     <div class="exp-total">Puntaje total <strong>${e.total ?? '-'}</strong> / 100</div>
   </div>`;
-}
-
-// Selector de usuario reutilizable: llena un <select> y cambia al elegir.
-async function llenarSelectorUsuarios(select, alCambiar) {
-  const [usuarios, est] = await Promise.all([API.usuarios(), API.estado()]);
-  select.innerHTML = usuarios.map((u) => `<option value="${u.id}">${u.id} · ${escaparHtml(u.nombre)}</option>`).join('');
-  select.value = est.usuario.id;
-  select.onchange = async () => {
-    const r = await API.usuario(select.value);
-    toast(r.texto);
-    alCambiar && alCambiar(r);
-  };
 }
 
 function botonApagar(boton) {

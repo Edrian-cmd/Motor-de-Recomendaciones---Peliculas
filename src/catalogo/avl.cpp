@@ -220,6 +220,19 @@ int ArbolAVL::contarPorAnio(int desde, int hasta) {
     return contarPorAnioNodo(raiz, desde, hasta);
 }
 
+// Igual que buscarPorGenero pero solo cuenta (para "comparar"): visita los n nodos, O(n)
+int ArbolAVL::contarPorGeneroNodo(NodoAVL* nodo, const std::string& genero) {
+    if (nodo == nullptr) return 0;
+    nodosVisitadosUltimaBusqueda++;
+    return contarPorGeneroNodo(nodo->izq, genero) + (mismoGenero(nodo->genero, genero) ? 1 : 0)
+         + contarPorGeneroNodo(nodo->der, genero);
+}
+
+int ArbolAVL::contarPorGenero(const std::string& genero) {
+    nodosVisitadosUltimaBusqueda = 0;
+    return contarPorGeneroNodo(raiz, genero);
+}
+
 int ArbolAVL::obtenerAlturaRaiz() const {
     return obtenerAltura(raiz);
 }

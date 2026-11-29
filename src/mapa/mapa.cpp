@@ -301,17 +301,6 @@ static int indiceDe(int id) {
     return (id >= 0 && id <= maxId) ? indicePorId[id] : -1;
 }
 
-int mapaSimilares(int idPelicula, int cuantas, int* ids, double* sims) {
-    mapaConstruir();
-    int i = indiceDe(idPelicula);
-    if (i < 0 || cuantas <= 0) return 0;
-    int* indices = new int[cuantas];
-    int k = masParecidas(i, cuantas, indices, sims);
-    for (int t = 0; t < k; t++) ids[t] = puntos[indices[t]].id;
-    delete[] indices;
-    return k;
-}
-
 double mapaSimilitud(int idA, int idB) {
     mapaConstruir();
     int a = indiceDe(idA), b = indiceDe(idB);

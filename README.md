@@ -1,66 +1,110 @@
-Regla 1: Nadie programa en la rama main. Cada uno debe abrir VS Code, ir a la esquina inferior izquierda (donde dice main), hacer clic y seleccionar "Create new branch" (Crear nueva rama). Deben ponerle un nombre que identifique su tarea, como david-grafos o piero-hash.
-Regla 2: Trabajeremos usando las herramientas visuales de Visual Studio Code o GitHub Desktop para hacer sus "Commits". No intentemos escribir comandos extraños en la consola negra hasta que dominen el flujo visual.
-Todo lo relacionado a Github y VS Code ya seria cuestion de aprender a usarlo utiliazando y preguntadole a la IA. Esta es la forma mas rapida y facil de poder avanzar el proyecto
+# Motor Inteligente de Recomendaciones de Películas · Grupo 5
 
-# Motor de Recomendaciones de Peliculas - Grupo 5
+Estructuras de Datos I · FISI · UNMSM
 
-## Interfaz grafica (recomendado)
+Motor de recomendaciones en **C++11 con punteros y memoria dinámica**. Aprende de tus calificaciones y de las de otros usuarios
+para recomendarte películas ordenadas por un puntaje. Se usa con un **lenguaje de comandos propio** (analizador léxico con un
+autómata finito + parser descendente recursivo), desde la consola o desde un mapa interactivo en el navegador.
 
-Doble clic en `abrir_interfaz.bat` (o en la terminal: `.\compilar.bat` y luego `.\motor.exe --gui`).
-Se abre el navegador en http://127.0.0.1:8080 con dos versiones del mapa de peliculas sobre el mismo motor C++:
+---
 
-| Version | Que muestra |
-|---|---|
-| **Mapa v1** (web/mapa.html) | Solo lo que calcula el motor: tus calificaciones, tu Top-N (`recomendar top N`, 1 a 50) con la linea *te la recomiendo porque te gusto X*, y la afinidad con otro usuario (`afinidad usuario N`: en comun, colaborativas y % de Jaccard). Todo se hace con comandos que pasan por el lexer y el parser |
-| **Mapa v2** (web/mapa.html?v=2) | Lo mismo que la v1 + las peliculas parecidas en el mapa (lineas plateadas, similitud pelicula-pelicula de src/mapa) |
+## 1. Cómo usarlo (en 3 pasos)
 
-Guia de uso y diferencias para el grupo: `docs/Guia_Mapas_v1_v2.pdf`. Cambios de logica: `docs/CAMBIOS_LOGICA.md`.
+1. Descarga el proyecto: `git clone` del repositorio, o en GitHub **Code → Download ZIP**.
+2. Haz **doble clic en `abrir_interfaz.bat`**. Compila el motor y abre el navegador en `http://127.0.0.1:8080`.
+3. Entra al mapa y escribe comandos en la barra, por ejemplo `recomendar top 10` o `buscar genero "Terror"`.
 
-El servidor (src/gui/servidor.cpp, Winsock, sin librerias externas) solo escucha en 127.0.0.1 y llama a las funciones de modulos.h.
-Cada calificacion se guarda al momento en data/. Para apagar: boton Apagar o cerrar la ventana negra.
+Para cerrar el motor: botón ⏻ en la página, o cierra la ventana negra.
 
-## Compilar y ejecutar (consola)
+Desde la terminal de VS Code (abierta **en la carpeta del proyecto**) es lo mismo:
 
-Abre en VS Code la carpeta del repositorio (`Motor-de-Recomendaciones---Peliculas`) y en la terminal:
+```powershell
+.\compilar.bat          # genera motor.exe
+.\motor.exe             # modo consola (intérprete de comandos)
+.\motor.exe --gui       # interfaz gráfica en el navegador
+.\compilar.bat pruebas  # compila y ejecuta las pruebas de los módulos
+```
 
-    .\compilar.bat              (genera motor.exe)
-    .\motor.exe
+## 2. Requisitos
 
-    .\compilar.bat pruebas      (compila y ejecuta las pruebas de los modulos)
+Solo hace falta el compilador **g++** de MinGW (Windows). No se usa ninguna librería externa.
 
-Para repetir una sesion de ejemplo: `Get-Content tests\sesion_demo.txt | .\motor.exe`
+Para comprobar si ya lo tienes, escribe en la terminal `g++ --version`. Si sale un error, instálalo de una de estas dos formas:
 
-Al escribir `salir` se guardan `data/usuarios.txt` y `data/calificaciones.txt`.
+- **MSYS2** (recomendado):
+  1. Instala MSYS2 desde https://www.msys2.org.
+  2. En la terminal de MSYS2 escribe `pacman -S mingw-w64-ucrt-x86_64-gcc`.
+  3. Agrega `C:\msys64\ucrt64\bin` al PATH de Windows (Configuración → Variables de entorno → Path → Nuevo).
+- **MinGW clásico**: instala `mingw32-gcc-g++` con el *MinGW Installation Manager* y agrega `C:\MinGW\bin` al PATH.
 
-## Comandos
+Cierra y vuelve a abrir VS Code después de cambiar el PATH.
+
+## 3. Comandos
 
 Lo que va entre `< >` se reemplaza por un valor, **sin escribir los signos** (`usuario 4`, no `usuario <4>`).
 
-    buscar id <n> | buscar genero "<texto>" | buscar anio <a>[..<b>]
-    calificar id <n> <1-5> | deshacer | historial
-    recomendar top <n> [genero "<texto>"] | explicar id <n>
-    descubrir | siguiente
-    afinidad usuario <n> | usuario <n>
-    estadisticas | comparar id <n> | comparar anio <a>[..<b>]
-    dev on | dev off | ayuda | salir
-
-## Modulos (una carpeta por modulo dentro de src/)
-
-| Carpeta | Integrante | Estructuras |
+| Comando | Qué hace | Módulo |
 |---|---|---|
-| contrato/ | 5 | modulos.h (funciones entre modulos), modelo.h (Pelicula, Calificacion) |
-| catalogo/ | 1 | Tabla Hash (sondeo lineal), Arbol AVL por anio |
-| perfiles/ | 2 | Lista doble (historial), Pila (deshacer), Cola (descubrir) |
-| recomendador/ | 3 | Max-Heap para el Top-N, promedio bayesiano |
-| afinidad/ | 4 | Grafo con listas de adyacencia, Jaccard |
-| interprete/ | 5 | AFD (lexer) + parser descendente recursivo |
-| persistencia/ | 5 | Listas enlazadas de usuarios y calificaciones, carga y guardado |
-| estadisticas/ | 5 | Resumen del catalogo y del usuario (usa el Max-Heap) |
+| `buscar id <n>` | Película por ID | Catálogo (Tabla Hash) |
+| `buscar genero "<texto>"` | Películas de un género | Catálogo (índice por género) |
+| `buscar anio <a>[..<b>]` | Películas en un rango de años | Catálogo (AVL con poda) |
+| `comparar id <n>` · `comparar anio <a>..<b>` · `comparar genero "<texto>"` | Mide lineal vs Hash vs AVL vs índice | Catálogo |
+| `calificar id <n> <1-5>` | Califica una película | Perfiles |
+| `deshacer` | Deshace la última calificación | Perfiles (pila) |
+| `historial` | Tus calificaciones | Perfiles (lista doble) |
+| `descubrir` · `siguiente` | Cola de 10 recomendaciones, una por una | Perfiles (cola) |
+| `recomendar top <n> [genero "<texto>"]` | Top-N recomendado (1 a 50) | Recomendador (Max-Heap) |
+| `explicar id <n>` | Los 4 componentes del puntaje | Recomendador |
+| `afinidad usuario <n>` | Afinidad (Jaccard) con otro usuario | Afinidad (grafo) |
+| `usuario <n>` | Cambia el usuario activo | Persistencia |
+| `estadisticas` | Resumen del catálogo y de tu perfil | Estadísticas |
+| `dev on` · `dev off` | Modo desarrollador: estado interno y tiempos | Todos |
+| `ayuda` · `salir` | Ayuda / guardar y salir | Intérprete |
 
-Mas detalle en `docs/CONTEXTO_PROYECTO.md` y reglas de trabajo en `CLAUDE.md`.
+## 4. Estructura del proyecto (una carpeta por módulo)
 
-## Datos
+```
+src/
+  contrato/      modulos.h, modelo.h            Contrato entre módulos (qué función implementa cada uno)
+  catalogo/      Aaron  · Tabla Hash, Árbol AVL, índice por género, arreglo dinámico
+  perfiles/      Imanol · Lista doble (historial), Pila (deshacer), Cola (descubrir)
+  recomendador/  Piero  · Max-Heap, puntaje de 4 componentes, promedio bayesiano
+  afinidad/      Oliver · Grafo con listas de adyacencia, Jaccard, caché de vecinos
+  interprete/    Edrian · Lexer (AFD), parser descendente, AST, main.cpp
+  persistencia/  Edrian · Listas enlazadas de usuarios y calificaciones, carga y guardado
+  estadisticas/  Edrian · Resumen con el Max-Heap
+  mapa/          Edrian · Posición de cada película en el mapa (similitud + grafo de vecinos + fuerzas)
+  gui/           Edrian · Servidor HTTP local (Winsock) para la interfaz web
+web/
+  index.html, mapa.html       Portada y mapa de películas
+  css/  js/                   Estilos y lógica de dibujo (solo presenta lo que responde el motor)
+data/          peliculas.txt (702), usuarios.txt (50), calificaciones.txt (~1450)
+tests/         Pruebas aisladas: prueba_recomendador.cpp, prueba_afinidad.cpp, sesion_demo.txt
+docs/          Contexto, cambios de lógica, comparación con el original y guías del grupo
+  Guia_Funcionalidades.pdf   Cómo llegar a cada función (consola y mapa) y qué representa
+  presentacion/   Guía de la diapositiva (Canva) y capturas de cada integrante
+  estudio/        Guía para entender y defender cada módulo
+```
 
-- data/peliculas.txt: `ID,Titulo,Genero,Anio` (702 peliculas, sin duplicados).
-- data/usuarios.txt: `ID,Nombre` (50 usuarios; el usuario 1 es el activo al iniciar).
-- data/calificaciones.txt: `IDUsuario,IDPelicula,Estrellas` (~1450 calificaciones con gustos por genero).
+## 5. Bibliotecas usadas
+
+| Biblioteca | Para qué | ¿Estructura de datos? |
+|---|---|---|
+| `<string>`, `<sstream>`, `<iostream>`, `<fstream>`, `<iomanip>` | Texto, consola y archivos | No |
+| `<chrono>` | Medir tiempos (`dev on`, `comparar`) | No |
+| `<cctype>`, `<cstdlib>`, `<cmath>`, `<algorithm>` (`std::max`) | Utilidades | No |
+| `<unordered_map>`, `<vector>` | Solo en el lexer y el parser: tabla de palabras reservadas y lista de tokens | Sí, pero **no** en los módulos de EDD |
+| `<winsock2.h>` | Servidor web local de la interfaz gráfica | No |
+
+**Todas las estructuras de los módulos (Hash, AVL, índice, listas, pila, cola, heap y grafo) están hechas a mano con punteros y `new/delete`.**
+
+## 6. Datos
+
+- `data/peliculas.txt`: `ID,Titulo,Genero,Anio`. Son 702 películas de 13 géneros.
+- `data/usuarios.txt`: `ID,Nombre`. Son 50 usuarios; el usuario 1 es el activo al iniciar.
+- `data/calificaciones.txt`: `IDUsuario,IDPelicula,Estrellas`, unas 1450 filas.
+
+Cada calificación hecha con el programa se guarda al momento.
+Si solo estabas probando, no subas esos cambios: usa `git restore data/`.
+
+Más detalle: `docs/CONTEXTO_PROYECTO.md`. Reglas de trabajo: `CLAUDE.md`.

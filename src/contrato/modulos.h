@@ -24,6 +24,7 @@ void registrarVoto(int idPelicula, int estrellasNuevas, int estrellasAnteriores)
 // Comando "comparar" (PR 6): tiempos de busqueda lineal vs Hash vs AVL
 std::string compararPorId(int id);
 std::string compararPorAnio(int desde, int hasta);
+std::string compararPorGenero(const std::string& genero);   // nuevo: arreglo vs AVL vs indice por genero
 
 // ---- Integrante 2: Gestor de Perfiles (lista doble, pila, cola) -> perfiles/ ----
 // (perfilCargarCalificacion y perfilCambiarUsuario estan en Gestor_Perfil.h)

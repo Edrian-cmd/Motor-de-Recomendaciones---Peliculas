@@ -24,7 +24,7 @@ Al iniciar una sesión, pregunta al usuario **qué integrante es** si no lo dice
 ```
 src/
   contrato/      modulos.h, modelo.h            (contrato v2, de Edrian)
-  catalogo/      hash.*, avl.*, bibliotecario.cpp
+  catalogo/      hash.*, avl.*, indice_genero.*, bibliotecario.cpp
   perfiles/      Gestor_Perfil.*
   recomendador/  maxheap.*, recomendador.*
   afinidad/      grafo.*, afinidad.*
@@ -33,10 +33,10 @@ src/
   estadisticas/  estadisticas.cpp
   mapa/          mapa.*                          (similitud, grafo de vecinos, layout por fuerzas)
   gui/           servidor.*                      (motor.exe --gui: servidor HTTP local + API JSON)
-web/             index.html, mapa.html (v1 y v2 con ?v=2), comun.js, comun.css
+web/             index.html, mapa.html, css/ (comun, inicio, mapa), js/ (comun, mapa)
 tests/           pruebas aisladas de cada modulo (cada una con su main)
 data/            peliculas.txt, usuarios.txt, calificaciones.txt
-docs/            CONTEXTO_PROYECTO.md
+docs/            CONTEXTO_PROYECTO.md, CAMBIOS_LOGICA.md, COMPARACION_ORIGINAL.md, presentacion/, estudio/
 ```
 
 Los `#include` usan solo el nombre del archivo (`#include "modulos.h"`); cada carpeta se pasa al compilador con `-I`. No escribir rutas relativas en los includes.

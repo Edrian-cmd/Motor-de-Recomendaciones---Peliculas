@@ -3,63 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Motor de Recomendaciones · Elegir interfaz</title>
-<link rel="stylesheet" href="comun.css">
-<style>
-  :root { --bg: #0f0f16; --card: #181822; --borde: #2a2a38; --texto: #eeeef3; --suave: #a3a3b5; --acento: #f5b301; }
-  body { margin: 0; background: var(--bg); color: var(--texto); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; padding: 48px 16px 64px; }
-  h1 { font-size: clamp(28px, 4vw, 42px); margin: 0 0 6px; letter-spacing: -.02em; }
-  .sub { color: var(--suave); margin: 0 0 28px; max-width: 70ch; }
-  .estado { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; }
-  .chip { background: var(--card); border: 1px solid var(--borde); border-radius: 99px; padding: 6px 14px; font-size: 14px; color: var(--suave); }
-  .chip strong { color: var(--texto); }
-  .chip.ok::before { content: "●"; color: #3ccf6e; margin-right: 6px; }
-  .chip.error::before { content: "●"; color: #e5484d; margin-right: 6px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
-  a.opcion { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--card);
-    border: 1px solid var(--borde); border-radius: 16px; overflow: hidden; transition: transform .15s, border-color .15s; }
-  a.opcion:hover, a.opcion:focus-visible { transform: translateY(-3px); border-color: var(--acento); outline: none; }
-  .vista { height: 170px; position: relative; overflow: hidden; }
-  .cuerpo { padding: 18px 20px 22px; }
-  .cuerpo h2 { margin: 0 0 6px; font-size: 20px; }
-  .cuerpo p { margin: 0 0 12px; color: var(--suave); font-size: 14px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tags span { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: #23232f; color: var(--suave); }
-  /* mini vistas previas dibujadas con CSS */
-  .v-cine { background: linear-gradient(180deg, #2a0f0f, #0b0b0f); padding: 18px; display: flex; gap: 8px; align-items: flex-end; }
-  .v-cine div { flex: 1; aspect-ratio: 2/3; border-radius: 6px; }
-  .v-panel { background: #f4f5f8; display: grid; grid-template-columns: 46px 1fr; }
-  .v-panel .lat { background: #1f2430; }
-  .v-panel .zona { padding: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
-  .v-panel .kpi { height: 34px; background: #fff; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  .v-panel .graf { grid-column: span 3; height: 74px; background: #fff; border-radius: 6px; display: flex; align-items: flex-end; gap: 5px; padding: 8px; }
-  .v-panel .graf i { flex: 1; background: #4c7cf3; border-radius: 2px 2px 0 0; }
-  .v-desc { background: radial-gradient(circle at 50% 30%, #3b2a6b, #120f1e); display: grid; place-items: center; }
-  .v-desc .carta { width: 92px; aspect-ratio: 2/3; border-radius: 10px; background: linear-gradient(140deg, #7b5cd6, #1d1530);
-    box-shadow: 0 14px 30px rgba(0,0,0,.5); transform: rotate(-6deg); position: relative; }
-  .v-desc .carta::after { content: ""; position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(140deg, #e05a8d, #2a1022); transform: rotate(12deg) translate(14px, 4px); z-index: -1; }
-  a.destacada { display: grid; grid-template-columns: 1.3fr 1fr; margin-bottom: 20px; position: relative; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--borde); border-radius: 18px; overflow: hidden; transition: transform .15s, border-color .15s; }
-  a.destacada:hover, a.destacada:focus-visible { transform: translateY(-3px); border-color: var(--acento); outline: none; }
-  .v-mapa { min-height: 230px; background: #04040a; position: relative; overflow: hidden; }
-  .v-mapa i { position: absolute; border-radius: 50%; filter: blur(14px); opacity: .85; }
-  .v-mapa b { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; }
-  .nuevo.v2 { background: #b9c4e0; }
-  .nuevo { display: inline-block; background: var(--acento); color: #111; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; letter-spacing: .05em; }
-  @media (max-width: 760px) { a.destacada { grid-template-columns: 1fr; } }
-  footer { margin-top: 40px; color: var(--suave); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
-  footer button { background: transparent; color: var(--suave); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-  footer button:hover { color: #fff; border-color: #e5484d; }
-</style>
+<title>Motor de Recomendaciones de Películas · Grupo 5</title>
+<link rel="stylesheet" href="css/comun.css">
+<link rel="stylesheet" href="css/inicio.css">
 </head>
 <body>
 <main>
-  <h1>Motor de Recomendaciones de Películas</h1>
-  <p class="sub">Grupo 5 · Estructuras de Datos. Las dos versiones usan el mismo motor en C++ (Hash, AVL, listas, pila, cola, Max-Heap y grafo). Pruébalas y dinos cuál funciona mejor para la presentación.</p>
+  <p class="cinta">Estructuras de Datos · UNMSM · Grupo 5</p>
+  <h1>Motor Inteligente de Recomendaciones de Películas</h1>
+  <p class="lead">Un motor en <strong>C++ con punteros y memoria dinámica</strong> que aprende de tus calificaciones y de las de otros usuarios
+    para recomendarte películas, ordenadas por un puntaje. Se maneja con un <strong>lenguaje de comandos propio</strong>,
+    con su analizador léxico y sintáctico, y cada estructura de datos existe porque resuelve un problema concreto del motor.</p>
 
   <div class="estado" id="estado"><span class="chip">Conectando con el motor…</span></div>
 
-  <a class="destacada" href="mapa.html">
+  <h2>Cómo funciona un comando</h2>
+  <p class="sub">Todo pasa por el mismo camino, tanto en la consola como en el mapa.</p>
+  <div class="flujo">
+    <div class="paso"><b>Texto</b><span><code>recomendar top 5</code></span></div>
+    <div class="flecha">→</div>
+    <div class="paso"><b>Lexer (AFD)</b><span>lo parte en tokens: RECOMENDAR, TOP, ENTERO</span></div>
+    <div class="flecha">→</div>
+    <div class="paso"><b>Parser</b><span>valida la gramática y avisa en qué columna está el error</span></div>
+    <div class="flecha">→</div>
+    <div class="paso"><b>Motor</b><span>cada módulo hace su parte con sus estructuras</span></div>
+    <div class="flecha">→</div>
+    <div class="paso"><b>Resultado</b><span>texto en la consola, o puntos y líneas en el mapa</span></div>
+  </div>
+
+  <h2>Los módulos y sus estructuras</h2>
+  <p class="sub">Cada integrante implementó un módulo; se comunican solo a través de un contrato común (<code>modulos.h</code>).</p>
+  <div class="grid">
+    <div class="mod"><div class="quien">Catálogo · Aaron</div><h3>Buscar películas rápido</h3>
+      <p>Por ID en O(1) promedio, por rango de años con poda y por género con un índice secundario.</p>
+      <div class="tags"><span>Tabla Hash</span><span>Árbol AVL</span><span>Índice por género</span></div></div>
+    <div class="mod"><div class="quien">Perfiles · Imanol</div><h3>Tu historial y tus acciones</h3>
+      <p>Guarda lo que calificaste, permite deshacer y arma la cola de películas por descubrir.</p>
+      <div class="tags"><span>Lista doble</span><span>Pila (deshacer)</span><span>Cola (descubrir)</span></div></div>
+    <div class="mod"><div class="quien">Recomendador · Piero</div><h3>El puntaje y el Top-N</h3>
+      <p>Puntúa cada película con 4 componentes y saca las mejores sin ordenar todo el catálogo.</p>
+      <div class="tags"><span>Max-Heap</span><span>Promedio bayesiano</span></div></div>
+    <div class="mod"><div class="quien">Afinidad · Oliver</div><h3>Usuarios parecidos a ti</h3>
+      <p>Une a los usuarios según las películas que les gustaron a ambos y aporta el componente colaborativo.</p>
+      <div class="tags"><span>Grafo</span><span>Jaccard</span></div></div>
+    <div class="mod"><div class="quien">Intérprete e integración · Edrian</div><h3>El lenguaje y la persistencia</h3>
+      <p>El lenguaje de comandos, el guardado en archivos, las estadísticas y la interfaz.</p>
+      <div class="tags"><span>Lexer (AFD)</span><span>Parser descendente</span><span>Listas enlazadas</span></div></div>
+  </div>
+
+  <h2>¿Cómo decide qué recomendarte?</h2>
+  <p class="sub">Cada película que aún no calificaste recibe un puntaje de 0 a 100; el Max-Heap entrega las N mejores.</p>
+  <div class="formula">puntaje = 100 × ( 0.45·afinidad con el género + 0.20·calidad + 0.10·popularidad + 0.25·colaborativo )<br>
+    <small>Afinidad: tus estrellas en ese género · Calidad: promedio bayesiano (como IMDb) · Popularidad: votos · Colaborativo: lo que opinan los usuarios afines del grafo.</small></div>
+
+  <h2>Aportes de otros cursos</h2>
+  <div class="grid">
+    <div class="mod"><div class="quien">Lenguajes y Compiladores</div><h3>Lenguaje de comandos</h3>
+      <p>Autómata finito para el análisis léxico, gramática y parser descendente recursivo con manejo de errores.</p></div>
+    <div class="mod"><div class="quien">Base de Datos I</div><h3>Índices, persistencia y comparación</h3>
+      <p>Índice secundario por género, datos guardados en archivos y el comando <code>comparar</code>, que mide lineal vs Hash vs AVL vs índice.</p></div>
+  </div>
+
+  <a class="entrar" href="mapa.html">
     <div class="v-mapa" aria-hidden="true">
       <i style="left:18%;top:20%;width:90px;height:70px;background:#5b8cff"></i><i style="left:48%;top:12%;width:80px;height:60px;background:#ffd23f"></i>
       <i style="left:30%;top:52%;width:110px;height:80px;background:#ff6b4a"></i><i style="left:62%;top:42%;width:100px;height:80px;background:#c77dff"></i>
@@ -67,38 +72,19 @@
       <b style="left:25%;top:30%"></b><b style="left:55%;top:20%"></b><b style="left:38%;top:62%"></b><b style="left:68%;top:52%"></b><b style="left:76%;top:80%"></b><b style="left:44%;top:40%"></b>
     </div>
     <div class="cuerpo">
-      <span class="nuevo">VERSIÓN 1</span>
-      <h2>Mapa de películas</h2>
-      <p>Cada punto es una película y las parecidas quedan cerca. Todo se hace con comandos que pasan por el analizador léxico. Sobre el mapa se ve <strong>solo lo que calcula el motor del grupo</strong>: tus calificaciones, tus recomendaciones (Max-Heap) con la línea <em>“te la recomiendo porque te gustó…”</em> y tu afinidad con otros usuarios (grafo + Jaccard).</p>
-      <div class="tags"><span>Recomendaciones</span><span>Afinidad</span><span>Lexer en vivo</span></div>
+      <h3>Mapa de películas</h3>
+      <p>Las 702 películas como un mundo: las parecidas quedan cerca y se agrupan por género. Encima se ven tus calificaciones,
+        tus recomendaciones y tu afinidad con otros usuarios. Se maneja escribiendo comandos.</p>
+      <span class="boton">Entrar al mapa →</span>
     </div>
   </a>
 
-  <a class="destacada" href="mapa.html?v=2">
-    <div class="v-mapa" aria-hidden="true">
-      <i style="left:22%;top:24%;width:90px;height:70px;background:#5b8cff"></i><i style="left:52%;top:16%;width:80px;height:60px;background:#ffd23f"></i>
-      <i style="left:34%;top:56%;width:110px;height:80px;background:#ff6b4a"></i><i style="left:64%;top:46%;width:100px;height:80px;background:#c77dff"></i>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
-        <g stroke="rgba(200,210,235,.75)" stroke-width=".4" fill="none"><path d="M30 34 L45 22 M30 34 L42 62 M30 34 L18 50 M58 24 L45 22 M58 24 L70 54"/></g>
-        <g stroke="#ffc93c" stroke-width=".5" stroke-dasharray="1.5 1.5" fill="none"><path d="M30 34 Q50 40 70 54"/></g>
-      </svg>
-      <b style="left:30%;top:34%"></b><b style="left:58%;top:24%"></b><b style="left:42%;top:62%"></b><b style="left:70%;top:54%"></b>
-    </div>
-    <div class="cuerpo">
-      <span class="nuevo v2">VERSIÓN 2</span>
-      <h2>Mapa de películas + parecidas</h2>
-      <p>Lo mismo que la versión 1 y además las <strong>películas parecidas en el mapa</strong> (líneas plateadas): las más parecidas a cada película que calificaste, aunque el motor no te las recomiende. Sirve para comparar y decidir si ese agregado ayuda o confunde.</p>
-      <div class="tags"><span>Todo lo de la v1</span><span>Parecidas (similitud película-película)</span></div>
-    </div>
-  </a>
-
-  <p class="sub" style="margin-top:8px">La explicación de cada versión y sus diferencias está en <code>docs/Guia_Mapas_v1_v2.pdf</code>.</p>
   <footer>
     <span>Los cambios se guardan en <code>data/</code> al momento.</span>
     <button id="apagar" type="button">Apagar el motor</button>
   </footer>
 </main>
-<script src="comun.js"></script>
+<script src="js/comun.js"></script>
 <script>
   (async () => {
     const zona = document.getElementById('estado');
