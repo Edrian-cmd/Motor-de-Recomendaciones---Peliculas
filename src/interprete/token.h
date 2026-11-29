@@ -12,7 +12,7 @@ enum class TipoToken {
     ID, GENERO, ANIO, TOP, USUARIO, ON, OFF,
     // Tokens con valor
     ENTERO, CADENA,
-    // Símbolos
+    // Simbolos
     PUNTOS,
     // Control
     FIN, DESCONOCIDO
@@ -20,9 +20,9 @@ enum class TipoToken {
 
 struct Token {
     TipoToken tipo;
-    std::string lexema;   // texto exacto que escribió el usuario
+    std::string lexema;   // texto exacto que escribio el usuario
     int valor = 0;        // solo se usa en ENTERO
-    int columna = 0;      // posición en la línea, para mensajes de error
+    int columna = 0;      // posicion en la linea, para mensajes de error
 };
 
 std::string nombreToken(TipoToken t);

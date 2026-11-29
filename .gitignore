@@ -69,3 +69,6 @@ Testing/
 
 # Visual Studio Code
 .vscode/
+
+# Paquete para compartir (motor.exe + web + data), se genera aparte
+dist/

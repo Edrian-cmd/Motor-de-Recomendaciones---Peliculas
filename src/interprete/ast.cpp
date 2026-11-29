@@ -19,6 +19,7 @@ string nombreComando(TipoComando t) {
         case TipoComando::ESTADISTICAS:  return "ESTADISTICAS";
         case TipoComando::COMPARAR_ID:   return "COMPARAR_ID";
         case TipoComando::COMPARAR_ANIO: return "COMPARAR_ANIO";
+        case TipoComando::COMPARAR_GENERO: return "COMPARAR_GENERO";
         case TipoComando::DEV_ON:        return "DEV_ON";
         case TipoComando::DEV_OFF:       return "DEV_OFF";
         case TipoComando::AYUDA:         return "AYUDA";

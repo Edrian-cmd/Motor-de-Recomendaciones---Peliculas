@@ -58,7 +58,7 @@ static Token clasificarPalabra(const string& texto, int columna){
 }   
 
 static Token clasificarNumero(const string& texto, int columna){
-    // Mas de 9 dígitos desbordaria un int
+    // Mas de 9 digitos desbordaria un int
     if (texto.size()>9)
         return crear(TipoToken::DESCONOCIDO, texto, 0, columna); 
     return crear(TipoToken::ENTERO, texto, atoi(texto.c_str()), columna); 
@@ -75,7 +75,7 @@ vector<Token> Lexer::tokenizar() {
     bool terminado = false;
 
     while (!terminado) {
-        // Al pasar el final de la línea, c vale '\0' (centinela de fin de entrada)
+        // Al pasar el final de la linea, c vale '\0' (centinela de fin de entrada)
         char c = (i < linea.size()) ? linea[i] : '\0';
 
         switch (estado) {
@@ -133,7 +133,7 @@ vector<Token> Lexer::tokenizar() {
                 estado = Estado::INICIO;
                 i++;
             } else if (c == '\0') {
-                // Llegó el fin sin cerrar las comillas
+                // Llego el fin sin cerrar las comillas
                 tokens.push_back(crear(TipoToken::DESCONOCIDO, "\"" + acumulado, 0, inicio));
                 estado = Estado::INICIO;            // sin i++
             } else {

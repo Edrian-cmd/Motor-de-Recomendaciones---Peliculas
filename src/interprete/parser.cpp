@@ -3,6 +3,9 @@
 
 using namespace std;
 
+// Limite de "recomendar top N": mas de 50 ya no se lee en pantalla ni en el mapa.
+static const int TOP_MAXIMO = 50;
+
 Parser::Parser(const vector<Token>& tokens) : tokens(tokens), pos(0) {}
 
 const string& Parser::mensajeError() const { return error; }
@@ -131,11 +134,11 @@ Comando* Parser::parsearBuscar() {
 
 Comando* Parser::parsearCalificar() {
     int id, calificacion;
-    // --- TAREA 1: LA VERIFICACIÓN DE GRAMÁTICA (El guardia de seguridad) ---
+    // --- TAREA 1: LA VERIFICACION DE GRAMATICA (El guardia de seguridad) ---
     if (!esperar(TipoToken::ID, "'id'")) return nullptr;
     if (!leerEntero(id)) return nullptr;
     if (!leerEntero(calificacion)) return nullptr;
-    // --- TAREA 2: EL ENCAPSULAMIENTO DE INTENCIÓN (El cajero) ---
+    // --- TAREA 2: EL ENCAPSULAMIENTO DE INTENCION (El cajero) ---
     Comando* c = nuevo(TipoComando::CALIFICAR);
     c->id = id;
     c->calificacion = calificacion;
@@ -146,6 +149,14 @@ Comando* Parser::parsearRecomendar() {
     int n;
     string genero;
     if (!esperar(TipoToken::TOP, "'top'")) return nullptr;
+    // Chequeo semantico: un top fuera de rango (0, 100000...) es un error de
+    // la linea, no del modulo. Se marca en la columna del numero.
+    if (actual().tipo == TipoToken::ENTERO && (actual().valor < 1 || actual().valor > TOP_MAXIMO)) {
+        ostringstream rango;
+        rango << "un top entre 1 y " << TOP_MAXIMO;
+        fallar(rango.str());
+        return nullptr;
+    }
     if (!leerEntero(n)) return nullptr;
     if (actual().tipo == TipoToken::GENERO) {              // parte opcional
         pos++;
@@ -183,8 +194,16 @@ Comando* Parser::parsearUsuario() {
     return c;
 }
 
-// comparar = "comparar" ( "id" ENTERO | "anio" ENTERO [ ".." ENTERO ] )
+// comparar = "comparar" ( "id" ENTERO | "anio" ENTERO [ ".." ENTERO ] | "genero" CADENA )
 Comando* Parser::parsearComparar() {
+    if (actual().tipo == TipoToken::GENERO) {
+        pos++;
+        string genero;
+        if (!leerCadena(genero)) return nullptr;
+        Comando* c = nuevo(TipoComando::COMPARAR_GENERO);
+        c->genero = genero;
+        return c;
+    }
     if (actual().tipo == TipoToken::ID) {
         pos++;
         int id;
@@ -207,7 +226,7 @@ Comando* Parser::parsearComparar() {
         c->anioHasta = hasta;
         return c;
     }
-    fallar("'id' o 'anio'");
+    fallar("'id', 'anio' o 'genero'");
     return nullptr;
 }
 

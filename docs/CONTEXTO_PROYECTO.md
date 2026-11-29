@@ -43,6 +43,7 @@ std::string buscarPorId(int id);  std::string buscarPorGenero(const std::string&
 const Pelicula* obtenerPelicula(int id);  int totalPeliculas();  const Pelicula* peliculaPorIndice(int i);
 void registrarVoto(int idPelicula, int estrellasNuevas, int estrellasAnteriores);
 std::string compararPorId(int id);  std::string compararPorAnio(int desde, int hasta);   // nuevo (PR 6)
+std::string compararPorGenero(const std::string& genero);                              // nuevo (28-nov): arreglo vs AVL vs indice
 // Int.2 Imanol (perfiles/)
 std::string calificar(int, int); deshacer(); verHistorial(); descubrir(); siguiente();
 int usuarioActivo();  int estrellasDelActivo(int);  int calificacionesDelActivo(Calificacion*, int);
@@ -82,11 +83,20 @@ Convención del "0 estrellas" (obligatoria):
 `descubrir`/`siguiente`, `afinidad usuario N`, `usuario N`, `estadisticas`, `comparar id N`, `comparar anio A..B`,
 `dev on|off`, `ayuda`, `salir`. Gramática en `src/interprete/gramatica.md`.
 
+## 6b. Interfaz gráfica (rama `interfaz-grafica`)
+
+- `motor.exe --gui [puerto] [--sin-navegador]` levanta un servidor HTTP local (Winsock, solo 127.0.0.1, un hilo) en `src/gui/servidor.cpp`.
+- API JSON (28-nov, solo lo que usa el mapa): `/api/comando` (toda accion: lexer -> parser -> modulo), y para leer datos `/api/estado`, `mapa`, `capa`, `tokens`, `peliculas`, `usuarios`, `vecinos`, `explicar`, `apagar`.
+- (26-nov) Se quitaron Cine, Panel y Descubre. Quedan dos versiones del mapa: `mapa.html` (v1: recomendaciones de Piero y afinidad de Oliver) y `mapa.html?v=2` (v1 + parecidas en el mapa). Guia para el grupo: `docs/Guia_Mapas_v1_v2.pdf`.
+- Cambios mínimos en el motor: `Interprete::procesarLinea` (para la consola web) y `usuarioEnPosicion` en persistencia.
+- **Mapa de películas** (`web/mapa.html` + `src/mapa/`): inspirado en Movie Vector Map. Matriz de similitud n×n (0.45 género + 0.20 año + 0.35 Jaccard colaborativo con conjuntos de bits), grafo de K=6 vecinas elegidas con el Max-Heap, layout por fuerzas (Fruchterman-Reingold con atracción a la isla del género), ~0.6 s al primer pedido. Capa personal: aros dorados (tus calificadas), pulsos (recomendadas) y líneas *te la recomiendo porque te gustó X*. La barra usa `/api/tokens` (lexer + parser en vivo) y `/api/comando`.
+- (28-nov) DECIDIDO: se queda la version 1 del mapa (sin "parecidas en el mapa"). La v2 se quito de `web/`. Todo se hace por comando; los clics solo muestran informacion.
+
 ## 7. Lo que FALTA (no es código del motor)
 
 - ☐ Piero: ajustar pesos y `VOTOS_CONFIANZA` mirando resultados reales y justificarlos.
 - ☐ (Opcional, Piero) Top-N con min-heap de tamaño N, O(m log N), para sumarlo a `comparar`.
-- ☐ (Opcional, Aaron) índice género → lista de `Pelicula*` para que `buscar genero` no sea O(n), o justificarlo en la defensa.
+- ☑ (Aaron) índice género → lista de `Pelicula*` (`src/catalogo/indice_genero.*`): `buscar genero` pasa de O(n) a O(g + k). Se compara con `comparar genero "X"`. HECHO 28-nov.
 - ☐ (Opcional, Imanol) `tests/prueba_perfiles.cpp`.
 - ☐ Todos: en `docs/`, una ficha por estructura (problema, por qué esa estructura, complejidad, alternativa descartada).
 - ☐ Todos: defensa cruzada, guion y grabación del video del Entregable 3.

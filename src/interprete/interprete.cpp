@@ -36,6 +36,7 @@ string Interprete::textoAyuda() const {
         "  estadisticas               resumen del catalogo y de tu perfil\n"
         "  comparar id <n>            tiempos: lineal vs Hash vs AVL    ej: comparar id 13\n"
         "  comparar anio <a>[..<b>]   tiempos: lineal vs AVL            ej: comparar anio 1990..1999\n"
+        "  comparar genero \"<texto>\"  tiempos: lineal vs AVL vs indice  ej: comparar genero \"Western\"\n"
         "  dev on | dev off           modo desarrollador\n"
         "  ayuda                      mostrar esta ayuda\n"
         "  salir                      guardar y terminar";
@@ -58,6 +59,7 @@ string Interprete::despachar(const Comando& cmd) {
         case TipoComando::ESTADISTICAS:  return estadisticas();
         case TipoComando::COMPARAR_ID:   return compararPorId(cmd.id);
         case TipoComando::COMPARAR_ANIO: return compararPorAnio(cmd.anioDesde, cmd.anioHasta);
+        case TipoComando::COMPARAR_GENERO: return compararPorGenero(cmd.genero);
         case TipoComando::DEV_ON:
             modoDev = true;
             modoDevGlobal = true;
@@ -70,6 +72,34 @@ string Interprete::despachar(const Comando& cmd) {
         case TipoComando::SALIR:         return "";
     }
     return "";
+}
+
+string Interprete::procesarLinea(const string& linea, bool& esSalir) {
+    esSalir = false;
+    Lexer lexer(linea);
+    vector<Token> tokens = lexer.tokenizar();
+    if (tokens.size() == 1)                 // linea vacia
+        return "";
+
+    Parser parser(tokens);
+    Comando* cmd = parser.parsear();
+    if (cmd == nullptr) {
+        string error = "ERROR: " + parser.mensajeError();
+        if (linea.find('<') != string::npos || linea.find('>') != string::npos)
+            error += "\n  Pista: los signos < > de la ayuda no se escriben. "
+                     "Ejemplo: usuario 10 (no usuario <10>)";
+        return error;
+    }
+    if (cmd->tipo == TipoComando::SALIR) {
+        esSalir = true;
+        delete cmd;
+        return "";
+    }
+    string resultado = despachar(*cmd);
+    delete cmd;
+    while (!resultado.empty() && resultado[resultado.size() - 1] == '\n')
+        resultado.erase(resultado.size() - 1);
+    return resultado;
 }
 
 void Interprete::ejecutar() {

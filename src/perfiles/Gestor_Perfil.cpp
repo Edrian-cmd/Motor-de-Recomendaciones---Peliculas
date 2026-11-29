@@ -234,8 +234,17 @@ std::string descubrir() {
         tamCola++;
     }
 
-    return "Cola de descubrimientos cargada con " + std::to_string(cantidad) + 
-           " recomendaciones." + diagnosticoDev();
+    // Muestra la cola en orden (frente -> final), para saber que viene. O(k)
+    std::string salida = "Cola de descubrimientos cargada con " + std::to_string(cantidad) + " recomendaciones";
+    salida += cantidad > 0 ? ":" : ".";
+    int posicion = 1;
+    for (Cola* c = frenteCola; c != nullptr; c = c->next, posicion++) {
+        const Pelicula* p = obtenerPelicula(c->id_pelicula);
+        salida += "\n  " + std::to_string(posicion) + ". [ID " + std::to_string(c->id_pelicula) + "] " +
+                  (p != nullptr ? p->titulo + " (" + std::to_string(p->anio) + ") - " + p->genero : std::string("Pelicula"));
+    }
+    if (cantidad > 0) salida += "\nEscribe 'siguiente' para verlas una por una.";
+    return salida + diagnosticoDev();
 }
 
 std::string siguiente() {
@@ -272,6 +281,7 @@ std::string siguiente() {
     } else {
         salida = "Siguiente descubrimiento: Pelicula ID " + std::to_string(idPelicula);
     }
+    salida += "\nQuedan " + std::to_string(tamCola) + " en la cola.";
 
     return salida + diagnosticoDev();
 }

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de películas · Motor de Recomendaciones</title>
+<link rel="stylesheet" href="css/comun.css">
+<link rel="stylesheet" href="css/mapa.css">
+</head>
+<body>
+<canvas id="mundo" aria-label="Mapa interactivo de películas: cada punto es una película y las parecidas quedan cerca"></canvas>
+
+<div id="cargando"><div class="aro"></div><p>Construyendo el mundo: similitud, grafo de vecinos y fuerzas…</p></div>
+
+<section id="barra" class="flotante">
+  <div class="entrada">
+    <span class="lupa">⌕</span>
+    <input id="q" autocomplete="off" spellcheck="false" placeholder='Película o comando: buscar genero "Terror"' aria-label="Buscar película o escribir un comando">
+    <button id="limpiar" title="Limpiar (Esc)" aria-label="Limpiar">✕</button>
+  </div>
+  <div id="tokens" aria-live="polite"></div>
+  <div id="estadoLexer"></div>
+  <ul id="sugerencias"></ul>
+  <pre id="salida"></pre>
+  <div class="fila-cuenta"><span id="cuenta">— películas</span><button id="btnGeneros" aria-expanded="false">Géneros ▾</button></div>
+  <div id="generos"></div>
+</section>
+
+<div id="arriba" class="flotante">
+  <a class="icono" href="index.html" title="Volver al inicio" aria-label="Volver al inicio">⌂</a>
+  <button class="btn-comunidad" id="btnComunidad" aria-expanded="false" title="Ver los usuarios y tu afinidad con ellos">👥 <span id="nombreActivo">—</span> ▾</button>
+  <label class="chk" title="Tus calificaciones y recomendaciones sobre el mapa (P)"><input type="checkbox" id="capa" checked> Mi capa</label>
+  <button class="icono" id="apagar" title="Apagar el motor" aria-label="Apagar el motor">⏻</button>
+</div>
+<aside id="comunidad" class="flotante">
+  <h3>Comunidad</h3>
+  <p class="nota">Aquí conoces a cada usuario y su ID. Para ver tu afinidad escribe <code>afinidad usuario N</code>.<br>
+  Para <strong>cambiar</strong> de usuario escribe en la barra: <code>usuario N</code></p>
+  <ol id="listaUsuarios"></ol>
+</aside>
+
+<aside id="ficha" class="flotante" aria-live="polite"></aside>
+<aside id="parecidas" class="flotante">
+  <section id="bloqueRec"><h3 id="tituloParecidas">Recomendadas por ella</h3><ol id="listaParecidas"></ol></section>
+</aside>
+<aside id="resultados" class="flotante" aria-live="polite">
+  <div class="res-cab"><h3 id="resTitulo">Resultados</h3><button class="cerrar-res" aria-label="Cerrar resultados" onclick="cerrarResultados()">✕</button></div>
+  <div id="resCuerpo"></div>
+</aside>
+<aside id="leyenda" class="flotante"><button id="btnLeyenda" aria-expanded="true">Leyenda ▾</button><div id="contLeyenda"></div></aside>
+<div id="tooltip"></div>
+<div id="ayuda" class="flotante">Rueda: zoom · Arrastrar: mover · Clic: detalles · <kbd>/</kbd> buscar · <kbd>P</kbd> mi capa · <kbd>L</kbd> etiquetas · <kbd>Esc</kbd> cerrar</div>
+
+<script src="js/comun.js"></script>
+<script src="js/mapa.js"></script>
+</body>
+</html>

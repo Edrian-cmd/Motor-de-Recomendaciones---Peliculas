@@ -329,6 +329,26 @@ int totalCalificacionesCargadas() {
     return numCargadas;
 }
 
+int calificacionesComunidad(Calificacion* destino, int max) {
+    if (destino == nullptr || max <= 0) return 0;
+    int n = 0;
+    for (NodoCalificacion* c = pendientes; c != nullptr && n < max; c = c->sig)
+        destino[n++] = c->dato;
+    if (n < max)
+        n += calificacionesDelActivo(destino + n, max - n);
+    return n;
+}
+
+bool usuarioEnPosicion(int i, int& id, string& nombre) {
+    NodoUsuario* u = usuarios;
+    for (int k = 0; u != nullptr && k < i; k++)
+        u = u->sig;
+    if (i < 0 || u == nullptr) return false;
+    id = u->id;
+    nombre = u->nombre;
+    return true;
+}
+
 string nombreUsuario(int idUsuario) {
     NodoUsuario* u = buscarUsuario(idUsuario);
     return u != nullptr ? u->nombre : "";
