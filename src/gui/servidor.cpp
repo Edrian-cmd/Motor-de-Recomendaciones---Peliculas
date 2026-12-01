@@ -16,14 +16,12 @@
 
 using namespace std;
 
-// =====================================================================
 // Interfaz grafica (Integrante 5): servidor HTTP minimo con Winsock.
 //
 // Flujo: el navegador pide GET /api/... -> se llama a la funcion del
 // contrato -> se responde JSON. Las paginas (web/*.html) son estaticas.
 // Es un servidor de un solo hilo: atiende una peticion a la vez, lo que
 // evita condiciones de carrera sobre las estructuras del motor.
-// =====================================================================
 
 static Interprete interpreteGui;      // para la consola web y "dev on/off"
 static string carpetaWeb = "web";
@@ -316,7 +314,7 @@ static string apiCapa(int n, const string& genero) {
 }
 
 // Analizador lexico + sintactico en vivo para la barra del mapa: devuelve
-// los tokens (AFD del Int.5) y si la linea es un comando valido o no.
+// los tokens (AFD del interprete) y si la linea es un comando valido o no.
 static string apiTokens(const string& linea) {
     Lexer lexer(linea);
     vector<Token> tokens = lexer.tokenizar();

@@ -1,14 +1,12 @@
 #ifndef MODELO_H
 #define MODELO_H
 
-// =====================================================================
-// Modelo de datos compartido por todos los modulos (contrato v2).
+// Modelo de datos compartido por todos los modulos (contrato).
 // Solo estructuras simples: cada modulo decide como almacenarlas.
-// =====================================================================
 
 #include <string>
 
-// Una pelicula del catalogo. La crea y es duenio el Bibliotecario (Int.1,
+// Una pelicula del catalogo. La crea y es duenio el Bibliotecario (catalogo,
 // Tabla Hash); los demas modulos solo la leen mediante const Pelicula*.
 // El orden de los campos importa: los tests la inicializan como
 //   {id, titulo, genero, anio, ratingPromedio, numVotos}

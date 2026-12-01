@@ -7,7 +7,7 @@
 
 class Lexer {
     public: 
-        explicit Lexer(const std::string& linea);  //"Metodo Constructor"
+        explicit Lexer(const std::string& linea);  //constructor
         std::vector<Token> tokenizar();
     
     private:

@@ -1,7 +1,6 @@
 #ifndef MAPA_H
 #define MAPA_H
 
-// =====================================================================
 // Mapa de peliculas (Integrante 5, interfaz): un "mundo" 2D donde las
 // peliculas parecidas quedan cerca, inspirado en Movie Vector Map.
 //
@@ -10,12 +9,11 @@
 //      colaborativo = Jaccard entre los usuarios a quienes les gusto cada una
 //      (>= 4 estrellas), con conjuntos de bits.
 //   2. Grafo de vecinos: cada pelicula se une con sus K mas parecidas, elegidas
-//      con el Max-Heap del Int.3 (sin ordenar las n candidatas).
+//      con el Max-Heap del recomendador (sin ordenar las n candidatas).
 //   3. Layout por fuerzas (Fruchterman-Reingold): las aristas atraen, todos los
 //      nodos se repelen y cada genero atrae a sus peliculas hacia su "isla".
 // El mundo se calcula una vez (al primer pedido) y queda fijo; lo personal
 // (tus calificaciones y recomendaciones) se pinta encima en la interfaz.
-// =====================================================================
 
 #include <string>
 

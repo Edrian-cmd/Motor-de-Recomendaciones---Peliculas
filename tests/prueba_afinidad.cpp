@@ -1,8 +1,8 @@
 // Prueba aislada del modulo del Integrante 4 (Oliver: Grafo + Jaccard + Colaborativo).
 // No forma parte del programa final: tiene su propio main y versiones falsas
-// locales de las funciones del contrato v2 de los Integrantes 1, 2 y 5.
+// locales de las funciones del contrato de los otros modulos.
 //
-// Compilar desde la raiz del repositorio (contrato v2 en src/contrato/):
+// Compilar desde la raiz del repositorio (contrato en src/contrato/):
 //   g++ -std=c++11 -Wall -Wextra -Isrc/contrato -Isrc/afinidad src/afinidad/grafo.cpp src/afinidad/afinidad.cpp tests/prueba_afinidad.cpp -o prueba_afinidad.exe   (o: compilar.bat pruebas)
 //   ./prueba_afinidad.exe
 
@@ -15,7 +15,7 @@
 
 using namespace std;
 
-// ================= STUBS LOCALES DEL CONTRATO v2 (SOLO PARA ESTE TEST) =================
+// ================= STUBS LOCALES DEL CONTRATO (SOLO PARA ESTE TEST) =================
 
 static const Pelicula CATALOGO_TEST[] = {
     {13, "Inception",          "Sci-Fi",    2010, 4.7, 10},
@@ -138,10 +138,10 @@ static void probarGrafo() {
               "puntajeColaborativo devuelve 0.0 si ningun vecino la califico");
 }
 
-// ================= PRUEBAS DE CONTRATO v2 (afinidad.cpp) =================
+// ================= PRUEBAS DE CONTRATO (afinidad.cpp) =================
 
 static void probarContrato() {
-    cout << "--- Modulo Afinidad (Contrato v2 sin mocks) ---\n";
+    cout << "--- Modulo Afinidad (contrato sin mocks) ---\n";
 
     gUsuarioActivo = 1;
     gModoDev = false;

@@ -9,7 +9,7 @@
 
 using namespace std;
 
-// Interruptor global del modo desarrollador (contrato v2: modoDevActivo).
+// Interruptor global del modo desarrollador (contrato: modoDevActivo).
 // Lo consultan todos los modulos para agregar su diagnostico [DEV].
 static bool modoDevGlobal = false;
 

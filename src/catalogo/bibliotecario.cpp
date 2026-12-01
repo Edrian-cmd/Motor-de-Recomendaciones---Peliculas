@@ -188,7 +188,7 @@ const Pelicula* peliculaPorIndice(int i) {
     return miCatalogoLineal.datos[i];
 }
 
-// ================= COMANDO "comparar" (PR 6) =================
+// ================= COMANDO "comparar" =================
 // Mide la misma busqueda con distintas estructuras. Cada busqueda se repite
 // REPETICIONES veces porque una sola tarda menos que la resolucion del reloj.
 // Ademas del tiempo se muestran los pasos (comparaciones / nodos visitados),

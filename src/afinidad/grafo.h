@@ -91,7 +91,7 @@ public:
     // al usuario indicado (con cache interno). Complejidad amortizada: O(k * |H_v|)
     double calcularPuntajeColaborativo(int idUsuario, int idPelicula, int k = 10);
 
-    // Metodos de diagnostico para el Modo Desarrollador (Funcionalidad 6)
+    // Metodos de diagnostico para el Modo Desarrollador
     int totalVertices() const;
     int totalAristas() const;
     int pasosUltimoRecorrido() const;

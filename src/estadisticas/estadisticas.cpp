@@ -6,14 +6,12 @@
 
 using namespace std;
 
-// =====================================================================
-// Integrante 5 (Edrian): comando "estadisticas" (PR 6 del plan)
+// Comando "estadisticas"
 //   - total de peliculas por genero
-//   - las peliculas mas populares (mas votos), usando el Max-Heap del Int.3
+//   - las peliculas mas populares (mas votos), usando el Max-Heap del recomendador
 //     en lugar de ordenar el catalogo (sin Bubble Sort ni QuickSort)
 //   - del usuario activo: cuantas califico, su promedio y su genero favorito
 // Solo lee datos a traves del contrato (modulos.h); no imprime, devuelve string.
-// =====================================================================
 
 static const int TOP_POPULARES = 5;
 

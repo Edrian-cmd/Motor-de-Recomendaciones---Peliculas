@@ -8,8 +8,7 @@
 
 using namespace std;
 
-// =====================================================================
-// Integrante 5 (Edrian): Persistencia (PR 5 del plan)
+// Persistencia
 //
 // Archivos (en data/):
 //   usuarios.txt        ID,Nombre
@@ -18,11 +17,10 @@ using namespace std;
 // En memoria se guardan dos listas enlazadas simples (punteros, new/delete):
 //   - usuarios: id y nombre de cada usuario.
 //   - pendientes: las Calificacion de los usuarios NO activos. Las del activo
-//     las tiene el Gestor de Perfiles (Int.2) en su lista doble.
+//     las tiene el Gestor de Perfiles en su lista doble.
 // Al guardar se escriben "pendientes" + calificacionesDelActivo().
 // Cada calificacion, al cargarse, tambien se reparte a:
-//   registrarVoto (Int.1, rating y votos)  y  grafoRegistrarCalificacion (Int.4).
-// =====================================================================
+//   registrarVoto (catalogo, rating y votos)  y  grafoRegistrarCalificacion (grafo de afinidad).
 
 struct NodoUsuario {
     int id;
@@ -145,7 +143,7 @@ static struct GuardiaPersistencia {
     ~GuardiaPersistencia() { liberarListas(); }
 } guardia;
 
-// Copia las calificaciones del activo (Int.2) a un arreglo dinamico que crece al
+// Copia las calificaciones del activo (gestor de perfiles) a un arreglo dinamico que crece al
 // doble si no alcanza. El llamador debe hacer delete[]. Devuelve cuantas hay.
 static int copiarCalificacionesActivo(Calificacion*& buffer) {
     int capacidad = 64;

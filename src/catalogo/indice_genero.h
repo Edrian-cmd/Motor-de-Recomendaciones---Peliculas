@@ -1,7 +1,6 @@
 #ifndef INDICE_GENERO_H
 #define INDICE_GENERO_H
 
-// =====================================================================
 // Integrante 1 (Aaron): indice secundario genero -> peliculas.
 //
 // Problema: "buscar genero" recorria TODO el AVL (ordenado por anio), O(n),
@@ -19,7 +18,6 @@
 //   insertar       O(g + k)  (se inserta en su lugar para mantener el orden por anio)
 //   AVL antes      O(n)      (n = 702 peliculas)
 // Es la misma idea de un indice secundario de Base de Datos I.
-// =====================================================================
 
 #include <string>
 #include "modelo.h"

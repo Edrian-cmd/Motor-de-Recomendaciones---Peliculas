@@ -16,7 +16,7 @@ struct Candidato {
     double compGenero;        // 0 a 1, afinidad del usuario con el genero
     double compCalidad;       // 0 a 1, promedio bayesiano / 5
     double compPopularidad;   // 0 a 1, numVotos / maximo de votos del catalogo
-    double compColaborativo;  // 0 a 1, puntajeColaborativo() del grafo (Int.4)
+    double compColaborativo;  // 0 a 1, puntajeColaborativo() del grafo de afinidad
     int usadasGenero;         // calificaciones del usuario en ese genero (para explicar)
 };
 

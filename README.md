@@ -78,12 +78,8 @@ src/
 web/
   index.html, mapa.html       Portada y mapa de películas
   css/  js/                   Estilos y lógica de dibujo (solo presenta lo que responde el motor)
-data/          peliculas.txt (702), usuarios.txt (50), calificaciones.txt (~1450)
+data/          peliculas.txt (702), usuarios.txt (50), calificaciones.txt (~1445)
 tests/         Pruebas aisladas: prueba_recomendador.cpp, prueba_afinidad.cpp, sesion_demo.txt
-docs/          Contexto, cambios de lógica, comparación con el original y guías del grupo
-  Guia_Funcionalidades.pdf   Cómo llegar a cada función (consola y mapa) y qué representa
-  presentacion/   Guía de la diapositiva (Canva) y capturas de cada integrante
-  estudio/        Guía para entender y defender cada módulo
 ```
 
 ## 5. Bibliotecas usadas
@@ -102,9 +98,13 @@ docs/          Contexto, cambios de lógica, comparación con el original y guí
 
 - `data/peliculas.txt`: `ID,Titulo,Genero,Anio`. Son 702 películas de 13 géneros.
 - `data/usuarios.txt`: `ID,Nombre`. Son 50 usuarios; el usuario 1 es el activo al iniciar.
-- `data/calificaciones.txt`: `IDUsuario,IDPelicula,Estrellas`, unas 1450 filas.
+- `data/calificaciones.txt`: `IDUsuario,IDPelicula,Estrellas`, unas 1445 filas.
 
 Cada calificación hecha con el programa se guarda al momento.
 Si solo estabas probando, no subas esos cambios: usa `git restore data/`.
 
-Más detalle: `docs/CONTEXTO_PROYECTO.md`. Reglas de trabajo: `CLAUDE.md`.
+Reglas de trabajo del equipo: `CONVENCIONES.md`.
+
+## 7. Nota
+
+Para desarrollar la interfaz web (páginas, estilos y dibujo del mapa) nos apoyamos en una herramienta de inteligencia artificial.

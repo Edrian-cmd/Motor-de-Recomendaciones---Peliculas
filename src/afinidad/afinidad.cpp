@@ -17,7 +17,7 @@ static GrafoAfinidad redSocial;
 
 // ================= AUXILIARES =================
 
-// Formatea el titulo de una pelicula usando el catalogo real del Int.1 (Hash O(1)).
+// Formatea el titulo de una pelicula usando el catalogo real (Hash O(1)).
 // Si obtenerPelicula devuelve nullptr (catalogo no cargado o stub), usa el ID.
 static string describirPelicula(int idPelicula, bool incluirAnio) {
     const Pelicula* p = obtenerPelicula(idPelicula);
@@ -34,7 +34,7 @@ static string describirPelicula(int idPelicula, bool incluirAnio) {
     return o.str();
 }
 
-// ================= CONTRATO v2 (modulos.h) =================
+// ================= CONTRATO (modulos.h) =================
 
 // Registra, actualiza o elimina una calificacion en el grafo social.
 // Convencion obligatoria: estrellas == 0 elimina la pelicula (usado por deshacer).
@@ -127,7 +127,7 @@ string afinidad(int usuario) {
     ostringstream o;
     o << fixed << setprecision(1);
 
-    // 1. Diagnostico del Modo Desarrollador (Funcionalidad 6)
+    // 1. Diagnostico del Modo Desarrollador
     bool dev = modoDevActivo();
     if (dev) {
         o << "[DEV] Grafo Afinidad: " << redSocial.totalVertices() << " vertices, "

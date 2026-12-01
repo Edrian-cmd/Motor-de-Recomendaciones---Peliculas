@@ -1,7 +1,7 @@
 #ifndef PERSISTENCIA_H
 #define PERSISTENCIA_H
 
-// Integrante 5 (Edrian): persistencia de usuarios y calificaciones.
+// Persistencia de usuarios y calificaciones.
 // cargarDatos(), guardarDatos() y cambiarUsuario() estan en modulos.h.
 // Aqui va lo propio del modulo, que usa el interprete para sus mensajes.
 

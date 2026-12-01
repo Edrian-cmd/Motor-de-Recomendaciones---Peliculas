@@ -1,11 +1,11 @@
 // Prueba aislada del modulo del Integrante 3 (Max-Heap + recomendador).
 // No forma parte del programa final: tiene su propio main.
 //
-// El recomendador depende de funciones de otros integrantes (contrato v2).
+// El recomendador depende de funciones de otros integrantes (contrato).
 // Para probarlo SOLO, este archivo trae versiones falsas ("dobles de prueba")
 // de esas funciones con un catalogo y un perfil pequenos escritos a mano.
-// No se usan en el programa real: alli las ponen el Hash (Int.1), el perfil
-// (Int.2), el grafo (Int.4) y el interprete (Int.5).
+// No se usan en el programa real: alli las ponen el Hash (catalogo), el perfil
+// (gestor de perfiles), el grafo (grafo de afinidad) y el interprete (interprete).
 //
 // Compilar desde la raiz del repositorio:
 //   g++ -std=c++11 -Wall -Wextra -Isrc/contrato -Isrc/recomendador src/recomendador/maxheap.cpp src/recomendador/recomendador.cpp tests/prueba_recomendador.cpp -o prueba_recomendador   (o: compilar.bat pruebas)
@@ -20,7 +20,7 @@
 
 using namespace std;
 
-// ================= DOBLES DE PRUEBA (contrato v2) =================
+// ================= DOBLES DE PRUEBA (contrato) =================
 
 static Pelicula CATALOGO_PRUEBA[] = {
     // id, titulo, genero, anio, ratingPromedio, numVotos
@@ -44,7 +44,7 @@ static Calificacion perfilPrueba[] = {
 static int totalPerfil = 3;
 static bool devPrueba = false;
 
-// ---- Int.1 ----
+// ---- catalogo ----
 const Pelicula* obtenerPelicula(int id) {
     for (int i = 0; i < TOTAL_PRUEBA; i++)
         if (CATALOGO_PRUEBA[i].id == id) return &CATALOGO_PRUEBA[i];
@@ -55,7 +55,7 @@ const Pelicula* peliculaPorIndice(int i) {
     return (i >= 0 && i < TOTAL_PRUEBA) ? &CATALOGO_PRUEBA[i] : nullptr;
 }
 
-// ---- Int.2 ----
+// ---- gestor de perfiles ----
 int estrellasDelActivo(int idPelicula) {
     for (int i = 0; i < totalPerfil; i++)
         if (perfilPrueba[i].idPelicula == idPelicula) return perfilPrueba[i].estrellas;
@@ -68,12 +68,12 @@ int calificacionesDelActivo(Calificacion* destino, int max) {
     return k;
 }
 
-// ---- Int.4 ----
+// ---- grafo de afinidad ----
 double puntajeColaborativo(int idPelicula) {
     return idPelicula == 8 ? 0.6 : 0.0;      // los vecinos recomiendan Coco
 }
 
-// ---- Int.5 ----
+// ---- interprete ----
 bool modoDevActivo() { return devPrueba; }
 
 // ================= PRUEBAS =================
@@ -145,7 +145,7 @@ static void probarRecomendador() {
 }
 
 static void probarTopN() {
-    cout << "--- topN (para la cola de descubrir del Int.2) ---\n";
+    cout << "--- topN (para la cola de descubrir del gestor de perfiles) ---\n";
     int ids[20];
     int k = topN(20, ids);
     verificar(k == 7, "topN devuelve solo las 7 candidatas");

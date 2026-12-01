@@ -398,7 +398,7 @@ void GrafoAfinidad::actualizarCacheVecinos(int idUsuario, int k) {
     }
 }
 
-// Formula propuesta: sum(sim(v) * (estrellas_v - 1) / 4) / sum(sim(v))
+// Formula: sum(sim(v) * (estrellas_v - 1) / 4) / sum(sim(v))
 // sobre los vecinos del cache que calificaron idPelicula. Devuelve 0 si ninguno la califico.
 // Complejidad por llamada con cache caliente: O(k * |H_v|)
 double GrafoAfinidad::calcularPuntajeColaborativo(int idUsuario, int idPelicula, int k) {

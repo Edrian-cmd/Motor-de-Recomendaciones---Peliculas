@@ -1,13 +1,11 @@
 #ifndef MODULOS_H
 #define MODULOS_H
 
-// =====================================================================
-// CONTRATO v2 entre los modulos del Motor de Recomendaciones.
+// CONTRATO entre los modulos del Motor de Recomendaciones.
 // Cada funcion la implementa UN solo integrante; el resto solo la llama.
 // Las funciones que devuelven std::string son las que usa el interprete
 // para responder comandos (no imprimen con cout); las demas son el
-// "pegamento" entre modulos. Ver docs/CONTEXTO_PROYECTO.md, seccion 4.
-// =====================================================================
+// "pegamento" entre modulos.
 
 #include <string>
 #include "modelo.h"
@@ -21,7 +19,7 @@ const Pelicula* obtenerPelicula(int id);           // nullptr si no existe, O(1)
 int totalPeliculas();                              // O(1)
 const Pelicula* peliculaPorIndice(int i);          // 0..total-1, O(1)
 void registrarVoto(int idPelicula, int estrellasNuevas, int estrellasAnteriores);
-// Comando "comparar" (PR 6): tiempos de busqueda lineal vs Hash vs AVL
+// Comando "comparar": tiempos de busqueda lineal vs Hash vs AVL
 std::string compararPorId(int id);
 std::string compararPorAnio(int desde, int hasta);
 std::string compararPorGenero(const std::string& genero);   // nuevo: arreglo vs AVL vs indice por genero
